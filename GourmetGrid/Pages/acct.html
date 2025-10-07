@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Account - Gourmet Grid</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: #f8f7f4;
+      }
+      .tab-btn.active {
+        color: #ea580c; /* orange-600 */
+        border-color: #ea580c;
+      }
+
+      /* Community Feed Styles — ensure 2 posts per row horizontally */
+      .community-feed-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.5rem; /* 24px */
+      }
+      @media (max-width: 768px) {
+        .community-feed-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      /* Small visual helpers used by the recipe card markup */
+      .recipe-card .like-btn.liked .heart-icon {
+        fill: #ef4444; /* red-500 */
+        stroke: #ef4444;
+      }
+      .recipe-card .save-btn.saved .bookmark-icon {
+        fill: #f97316; /* orange-500 */
+        stroke: #f97316;
+      }
+    </style>
+  </head>
+  <body class="text-gray-800">
+    <div id="app">
+      <!-- Header -->
+      <header
+        :class="['sticky top-0 z-40 transition-all duration-300 ease-in-out', !isScrolled ? 'py-4' : 'py-2']"
+      >
+        <nav class="container mx-auto px-6 grid grid-cols-3 items-center">
+          <!-- Left: Logo -->
+          <div
+            class="justify-self-start transition-opacity duration-300 ease-in-out"
+            :class="{'opacity-0': isScrolled}"
+          >
+            <a href="home.html" class="text-2xl font-bold text-orange-600"
+              >GourmetGrid</a
+            >
+          </div>
+
+          <!-- Center: Navigation Buttons -->
+          <div
+            :class="['justify-self-center flex items-center space-x-2 md:space-x-4 transition-all duration-300 ease-in-out', isScrolled ? 'bg-white/90 backdrop-blur-lg shadow-lg rounded-full p-2' : '']"
+          >
+            <a
+              href="home.html"
+              class="px-4 py-2 text-gray-600 hover:text-orange-500 rounded-full font-semibold transition-colors"
+              >Home</a
+            >
+            <a
+              href="cook-mode-1.html"
+              class="px-4 py-2 text-gray-600 hover:text-orange-500 rounded-full font-semibold transition-colors"
+              >Cook</a
+            >
+            <a
+              href="#"
+              class="px-4 py-2 text-gray-600 hover:text-orange-500 rounded-full font-semibold transition-colors"
+              >Plan</a
+            >
+          </div>
+
+          <!-- Right: User Avatar -->
+          <div
+            :class="['justify-self-end transition-all duration-300 ease-in-out', isScrolled ? 'bg-white/90 backdrop-blur-lg shadow-lg rounded-full p-1' : 'bg-orange-500/90 backdrop-blur-lg shadow-lg rounded-full p-1 ring-2 ring-orange-300']"
+          >
+            <img
+              :src="avatarFor(userName,40)"
+              alt="User Avatar"
+              class="w-10 h-10 rounded-full cursor-pointer"
+            />
+          </div>
+        </nav>
+      </header>
+
+      <script src="../Assets/js/auth-guard.js"></script>
+      <script src="../Assets/js/auth.js"></script>
+      <script src="../Assets/js/avatar-menu.js"></script>
+      <script src="../Assets/js/recipes.js"></script>
+
+      <main class="container mx-auto p-6 lg:p-8">
+        <!-- Profile Header -->
+        <section class="text-center mb-12">
+          <img
+            :src="avatarFor(userName,128)"
+            alt="User Avatar"
+            class="w-32 h-32 rounded-full mx-auto mb-4 border-4 border-white shadow-lg"
+          />
+          <h1 class="text-4xl font-bold">{{ userName }}</h1>
+          <p class="text-gray-600 mt-2">{{ userEmail }}</p>
+          <div class="mt-4 flex justify-center gap-6">
+            <div class="text-center">
+              <span class="font-bold text-2xl text-orange-600"
+                >{{ myRecipes.length }}</span
+              >
+              <span class="text-sm text-gray-500 block">Recipes</span>
+            </div>
+            <div class="text-center">
+              <span class="font-bold text-2xl text-orange-600"
+                >{{ savedRecipes.length }}</span
+              >
+              <span class="text-sm text-gray-500 block">Saved</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tab Navigation -->
+        <section class="mb-8">
+          <div class="border-b border-gray-200">
+            <nav class="-mb-px flex justify-center gap-6" aria-label="Tabs">
+              <button
+                @click="activeTab = 'my-recipes'"
+                :class="['tab-btn whitespace-nowrap py-4 px-1 border-b-2 font-medium text-lg transition-colors', activeTab === 'my-recipes' ? 'active' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300']"
+              >
+                My Recipes
+              </button>
+              <button
+                @click="activeTab = 'saved-recipes'"
+                :class="['tab-btn whitespace-nowrap py-4 px-1 border-b-2 font-medium text-lg transition-colors', activeTab === 'saved-recipes' ? 'active' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300']"
+              >
+                Saved Recipes
+              </button>
+            </nav>
+          </div>
+        </section>
+
+        <!-- Tab Content -->
+        <section>
+          <!-- My Recipes Grid -->
+          <div v-show="activeTab === 'my-recipes'" class="community-feed-grid">
+            <article
+              v-for="recipe in myRecipes"
+              :key="recipe._id || recipe.id"
+              class="recipe-card bg-white rounded-2xl shadow-md overflow-hidden transition hover:shadow-xl flex flex-col cursor-pointer"
+              @click="openRecipe(recipe)"
+            >
+              <header class="p-4 flex items-center gap-3">
+                <img
+                  :src="avatarFor(recipe.user.name,32)"
+                  alt="User Avatar"
+                  class="w-8 h-8 rounded-full"
+                />
+                <span class="font-semibold text-sm"
+                  >{{ recipe.user.name }}</span
+                >
+              </header>
+              <div class="relative">
+                <img
+                  :src="resolveImage(recipe.image)"
+                  :alt="recipe.title"
+                  class="w-full h-64 object-cover"
+                />
+                <div
+                  class="absolute bottom-3 left-3 flex flex-wrap items-center gap-2"
+                >
+                  <span
+                    class="flex items-center gap-1.5 text-xs font-semibold text-white px-2 py-1 rounded-full bg-black/20 backdrop-blur-sm"
+                  >
+                    <span
+                      :class="['w-2 h-2 rounded-full', recipe.isVeg ? 'bg-green-400' : 'bg-red-400']"
+                    ></span>
+                    {{ recipe.isVeg ? 'Veg' : 'Non-Veg' }}
+                  </span>
+                  <span
+                    class="flex items-center gap-1 text-xs font-semibold text-white px-2 py-1 rounded-full bg-black/20 backdrop-blur-sm"
+                  >
+                    <svg
+                      class="w-4 h-4"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                      ></path>
+                    </svg>
+                    {{ recipe.cookTime }}
+                  </span>
+                  <span
+                    v-for="(ing, idx) in (recipe.ingredients || []).slice(0,3)"
+                    :key="idx"
+                    class="text-xs font-semibold text-white px-2 py-1 rounded-full bg-black/20 backdrop-blur-sm hidden sm:inline-flex"
+                  >
+                    {{ ing.name || ing }}
+                  </span>
+                </div>
+              </div>
+              <div class="p-4 flex-grow">
+                <h3 class="font-bold text-lg mb-1">{{ recipe.title }}</h3>
+                <p class="text-gray-700 text-sm">
+                  <span class="font-semibold">{{ recipe.user.name }}</span> {{
+                  recipe.description || recipe.caption }}
+                </p>
+              </div>
+              <footer
+                class="p-4 pt-0 mt-auto flex justify-between items-center"
+              >
+                <div class="flex gap-4 items-center">
+                  <button
+                    @click.stop="toggleLike(recipe)"
+                    :class="{ liked: recipe.liked }"
+                    class="like-btn"
+                  >
+                    <svg
+                      class="heart-icon w-6 h-6 text-gray-500 transition-colors"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M4.318 6.318a4.5 4.5 0 016.364 0L12 7.636l1.318-1.318a4.5 4.5 0 016.364 6.364L12 20.364l-7.682-7.682a4.5 4.5 0 010-6.364z"
+                      ></path>
+                    </svg>
+                  </button>
+                  <span class="ml-1 text-sm text-gray-500 font-semibold"
+                    >{{ recipe.likes || 0 }}</span
+                  >
+                </div>
+                <button
+                  @click.stop="toggleSave(recipe)"
+                  :class="{ saved: recipe.saved }"
+                  class="save-btn"
+                >
+                  <svg
+                    class="bookmark-icon w-6 h-6 text-gray-500 transition-colors"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"
+                    ></path>
+                  </svg>
+                </button>
+              </footer>
+            </article>
+          </div>
+
+          <!-- Saved Recipes Grid -->
+          <div
+            v-show="activeTab === 'saved-recipes'"
+            class="community-feed-grid"
+          >
+            <article
+              v-for="recipe in savedRecipes"
+              :key="recipe.id"
+              class="recipe-card bg-white rounded-2xl shadow-md overflow-hidden transition hover:shadow-xl flex flex-col"
+            >
+              <header class="p-4 flex items-center gap-3">
+                <img
+                  :src="avatarFor(recipe.user.name,32)"
+                  alt="User Avatar"
+                  class="w-8 h-8 rounded-full"
+                />
+                <span class="font-semibold text-sm"
+                  >{{ recipe.user.name }}</span
+                >
+              </header>
+              <div class="relative">
+                <img
+                  :src="resolveImage(recipe.image)"
+                  :alt="recipe.title"
+                  class="w-full h-64 object-cover"
+                />
+                <div
+                  class="absolute bottom-3 left-3 flex flex-wrap items-center gap-2"
+                >
+                  <span
+                    class="flex items-center gap-1.5 text-xs font-semibold text-white px-2 py-1 rounded-full bg-black/20 backdrop-blur-sm"
+                  >
+                    <span
+                      :class="['w-2 h-2 rounded-full', recipe.isVeg ? 'bg-green-400' : 'bg-red-400']"
+                    ></span>
+                    {{ recipe.isVeg ? 'Veg' : 'Non-Veg' }}
+                  </span>
+                  <span
+                    class="flex items-center gap-1 text-xs font-semibold text-white px-2 py-1 rounded-full bg-black/20 backdrop-blur-sm"
+                  >
+                    <svg
+                      class="w-4 h-4"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                      ></path>
+                    </svg>
+                    {{ recipe.cookTime }}
+                  </span>
+                  <span
+                    v-for="(ing, idx) in (recipe.ingredients || []).slice(0,3)"
+                    :key="idx"
+                    class="text-xs font-semibold text-white px-2 py-1 rounded-full bg-black/20 backdrop-blur-sm hidden sm:inline-flex"
+                  >
+                    {{ ing.name || ing }}
+                  </span>
+                </div>
+              </div>
+              <div class="p-4 flex-grow">
+                <h3 class="font-bold text-lg mb-1">{{ recipe.title }}</h3>
+                <p class="text-gray-700 text-sm">
+                  <span class="font-semibold">{{ recipe.user.name }}</span> {{
+                  recipe.description || recipe.caption }}
+                </p>
+              </div>
+              <footer
+                class="p-4 pt-0 mt-auto flex justify-between items-center"
+              >
+                <div class="flex gap-4 items-center">
+                  <button
+                    @click="toggleLike(recipe)"
+                    :class="{ liked: recipe.liked }"
+                    class="like-btn"
+                  >
+                    <svg
+                      class="heart-icon w-6 h-6 text-gray-500 transition-colors"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M4.318 6.318a4.5 4.5 0 016.364 0L12 7.636l1.318-1.318a4.5 4.5 0 016.364 6.364L12 20.364l-7.682-7.682a4.5 4.5 0 010-6.364z"
+                      ></path>
+                    </svg>
+                  </button>
+                  <span class="ml-1 text-sm text-gray-500 font-semibold"
+                    >{{ recipe.likes || 0 }}</span
+                  >
+                </div>
+                <button
+                  @click="toggleSave(recipe)"
+                  :class="{ saved: recipe.saved }"
+                  class="save-btn"
+                >
+                  <svg
+                    class="bookmark-icon w-6 h-6 text-gray-500 transition-colors"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"
+                    ></path>
+                  </svg>
+                </button>
+              </footer>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      const { createApp } = Vue;
+
+      createApp({
+        data() {
+          return {
+            isScrolled: false,
+            activeTab: "my-recipes",
+            myRecipes: [],
+            savedRecipes: [
+              {
+                id: 3,
+                user: { name: "Mario Rossi", avatar: "" },
+                image: "https://placehold.co/600x400/ef4444/white?text=Lasagna",
+                title: "Classic Italian Lasagna",
+                caption: "Layers of love and béchamel.",
+                liked: false,
+                saved: true,
+                cookTime: "1 hr 30 mins",
+                isVeg: false,
+                ingredients: ["Pasta", "Cheese"],
+              },
+              {
+                id: 4,
+                user: { name: "FitFoodie", avatar: "" },
+                image: "https://placehold.co/600x400/84cc16/white?text=Toast",
+                title: "Avocado Toast Deluxe",
+                caption: "Quick and healthy breakfast.",
+                liked: true,
+                saved: true,
+                cookTime: "10 mins",
+                isVeg: true,
+                ingredients: ["Avocado", "Sourdough"],
+              },
+            ],
+            userName: "User",
+            userEmail: "",
+          };
+        },
+        mounted() {
+          window.addEventListener("scroll", this.handleScroll);
+          // load my recipes
+          if (window.recipesClient) {
+            window.recipesClient
+              .fetchMyRecipes()
+              .then((list) => {
+                this.myRecipes = list.map((r) => ({
+                  ...r,
+                  user: {
+                    name: r.user?.username || r.user?.name || "User",
+                    avatarURL: r.user?.avatarURL || "",
+                  },
+                }));
+              })
+              .catch(() => {});
+            // fetch saved recipes
+            window.recipesClient
+              .fetchSavedRecipes()
+              .then((list) => {
+                this.savedRecipes = list.map((r) => ({
+                  ...r,
+                  user: {
+                    name: r.user?.username || r.user?.name || "User",
+                    avatarURL: r.user?.avatarURL || "",
+                  },
+                }));
+              })
+              .catch(() => {});
+          }
+          // fetch user info
+          const token = localStorage.getItem("gg_token");
+          if (token) {
+            fetch(
+              (window.AUTH_API_BASE || "http://localhost:4000/api/auth") +
+                "/me",
+              { headers: { Authorization: "Bearer " + token } }
+            )
+              .then((res) => (res.ok ? res.json() : null))
+              .then((data) => {
+                if (data) {
+                  this.userName = data.username || "User";
+                  this.userEmail = data.email || "";
+                }
+              });
+          }
+        },
+        beforeUnmount() {
+          window.removeEventListener("scroll", this.handleScroll);
+        },
+        methods: {
+          handleScroll() {
+            this.isScrolled = window.scrollY > 20;
+          },
+          resolveImage(src) {
+            if (!src) return "";
+            // If already absolute (http/https) return as-is
+            if (src.startsWith("http://") || src.startsWith("https://"))
+              return src;
+            // Otherwise treat as server-relative path and prefix API base
+            return (window.AUTH_API_BASE || "http://localhost:4000") + src;
+          },
+          avatarFor(name, size = 32) {
+            const letter = (name || "U").trim().charAt(0).toUpperCase();
+            return `https://placehold.co/${size}x${size}/c7d2fe/3f3f46?text=${encodeURIComponent(
+              letter
+            )}`;
+          },
+          openRecipe(recipe) {
+            const id = recipe._id || recipe.id;
+            if (!id) return;
+            // navigate to recipe-view with id query param
+            window.location.href = `recipe-view.html?id=${id}`;
+          },
+          async toggleLike(recipe) {
+            try {
+              const action = recipe.liked ? "unlike" : "like";
+              const likes = await window.recipesClient.likeRecipe(
+                recipe._id || recipe.id,
+                action
+              );
+              recipe.liked = !recipe.liked;
+              recipe.likes = likes;
+            } catch (e) {}
+          },
+          async toggleSave(recipe) {
+            try {
+              const action = recipe.saved ? "unsave" : "save";
+              await window.recipesClient.saveRecipe(
+                recipe._id || recipe.id,
+                action
+              );
+              recipe.saved = !recipe.saved;
+              // update savedRecipes list
+              window.recipesClient.fetchSavedRecipes().then((list) => {
+                this.savedRecipes = list.map((r) => ({
+                  ...r,
+                  user: {
+                    name: r.user?.username || r.user?.name || "User",
+                    avatarURL: r.user?.avatarURL || "",
+                  },
+                }));
+              });
+            } catch (e) {}
+          },
+        },
+      }).mount("#app");
+    </script>
+    <script>
+      // populate account info by calling /api/auth/me with stored token
+      (async () => {
+        const token = localStorage.getItem("gg_token");
+        if (!token) return;
+        try {
+          const res = await fetch(
+            (window.AUTH_API_BASE || "http://localhost:4000/api/auth") + "/me",
+            { headers: { Authorization: "Bearer " + token } }
+          );
+          if (!res.ok) return;
+          const data = await res.json();
+          document.getElementById("acct-username").textContent =
+            data.username || "User";
+          document.getElementById("acct-email").textContent = data.email || "";
+          if (data.avatarURL)
+            document.getElementById("acct-avatar").src = data.avatarURL;
+        } catch (e) {
+          console.error(e);
+        }
+      })();
+    </script>
+  </body>
+</html>

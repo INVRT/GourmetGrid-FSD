@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Post a Recipe - Gourmet Grid</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f7f4;
+        }
+        /* Custom scrollbar for textarea */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #fed7aa; /* orange-200 */
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #fb923c; /* orange-400 */
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+<div id="app">
+    <!-- Header (Same dynamic style as recipe feed) -->
+    <header :class="['sticky top-0 z-40 transition-all duration-300 ease-in-out', !isScrolled ? 'py-4' : 'py-2']">
+        <nav class="container mx-auto px-6 grid grid-cols-3 items-center">
+            <!-- Left: Logo -->
+            <div class="justify-self-start transition-opacity duration-300 ease-in-out" :class="{'opacity-0': isScrolled}">
+                 <a href="home.html" class="text-2xl font-bold text-orange-600">GourmetGrid</a>
+            </div>
+            
+            <!-- Center: Navigation Buttons -->
+            <div :class="['justify-self-center flex items-center space-x-2 md:space-x-4 transition-all duration-300 ease-in-out', isScrolled ? 'bg-white/90 backdrop-blur-lg shadow-lg rounded-full p-2' : '']">
+                <a href="home.html" class="px-4 py-2 text-gray-600 hover:text-orange-500 rounded-full font-semibold transition-colors">Home</a>
+                <a href="cook-mode.html" class="px-4 py-2 text-gray-600 hover:text-orange-500 rounded-full font-semibold transition-colors">Cook</a>
+                <a href="plan.html" class="px-4 py-2 text-gray-600 hover:text-orange-500 rounded-full font-semibold transition-colors">Plan</a>
+            </div>
+
+            <!-- Right: User Avatar -->
+            <div :class="['justify-self-end transition-all duration-300 ease-in-out', isScrolled ? 'bg-white/90 backdrop-blur-lg shadow-lg rounded-full p-1' : '']">
+                 <img src="https://placehold.co/40x40/orange/white?text=A" alt="User Avatar" class="w-10 h-10 rounded-full cursor-pointer">
+            </div>
+        </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto p-6 lg:p-8">
+<!-- Full-Width Image Upload Area -->
+            <section class="mb-8">
+                <div 
+                    @dragenter.prevent="dragActive = true"
+                    @dragleave.prevent="dragActive = false"
+                    @dragover.prevent
+                    @drop.prevent="handleImageDrop"
+                    @click="$refs.fileInput.click()"
+                    class="w-full h-80 rounded-2xl border-4 border-dashed transition-colors relative cursor-pointer"
+                    :class="[
+                        dragActive ? 'border-orange-400 bg-orange-50' : 'border-gray-300 bg-gray-200',
+                        previewUrl ? 'overflow-hidden' : 'flex flex-col items-center justify-center text-center'
+                    ]">
+                    
+                    <!-- Preview Image -->
+                    <img v-if="previewUrl" :src="previewUrl" class="w-full h-full object-cover">
+                    
+                    <!-- Upload Interface -->
+                    <template v-if="!previewUrl">
+                        <svg class="mx-auto h-16 w-16 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48" aria-hidden="true">
+                            <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+                        </svg>
+                        <p class="mt-2 text-lg font-semibold text-gray-600">Upload a photo for your recipe</p>
+                        <p class="text-sm text-gray-500">Click to upload or drag and drop</p>
+                    </template>
+
+                    <!-- Hidden File Input -->
+                    <input 
+                        type="file"
+                        ref="fileInput"
+                        class="hidden"
+                        accept="image/*"
+                        @change="handleImageSelect"
+                    >
+                <p v-if="errors.image" class="mt-2 text-red-500 text-sm">{{ errors.image }}</p>
+            </section>        <!-- Two-Column Layout -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Left Column: Main Details & Instructions -->
+            <div class="lg:col-span-2 space-y-8">
+                <!-- Recipe Title & Description -->
+                <div>
+                    <input 
+                    type="text" 
+                    v-model="recipeTitle"
+                    placeholder="Recipe Title" 
+                    class="w-full bg-transparent text-4xl font-extrabold border-0 border-b-2 focus:ring-0 focus:outline-none pb-2 transition mb-4"
+                    :class="errors.title ? 'border-red-500' : 'border-orange-500'"
+                >
+                <p v-if="errors.title" class="mt-1 text-red-500 text-sm">{{ errors.title }}</p>
+                
+                <textarea 
+                    v-model="recipeDescription"
+                    placeholder="A short, enticing description of your recipe..." 
+                    class="w-full h-32 p-3 border-2 rounded-xl focus:ring-2 focus:outline-none transition custom-scrollbar"
+                    :class="errors.description ? 'border-red-500 focus:ring-red-400' : 'border-orange-300 focus:ring-orange-400'"
+                ></textarea>
+                <p v-if="errors.description" class="mt-1 text-red-500 text-sm">{{ errors.description }}</p>
+                </div>
+                
+                <!-- Instructions -->
+                <section>
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-3xl font-bold">Instructions</h2>
+                        <div class="flex items-center space-x-3">
+                            <span class="text-sm font-semibold text-gray-600">Enhance before posting</span>
+                            <!-- Toggle Switch -->
+                            <button @click="enhanceRecipe = !enhanceRecipe" :class="enhanceRecipe ? 'bg-orange-500' : 'bg-gray-300'" class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-orange-400 focus:ring-offset-2">
+                                <span :class="enhanceRecipe ? 'translate-x-6' : 'translate-x-1'" class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform"></span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="border-2 border-gray-200 rounded-xl overflow-hidden">
+                        <!-- Instruction Step Input -->
+                        <div v-for="(step, index) in instructions" :key="index" class="flex items-start gap-4 p-4" :class="{'border-b-2 border-gray-200': index < instructions.length - 1}">
+                            <span class="flex-shrink-0 text-2xl font-bold text-orange-500 mt-2">{{ index + 1 }}</span>
+                            <textarea v-model="step.text" placeholder="Describe this step..." class="w-full p-2 bg-transparent border-0 focus:ring-0 focus:outline-none resize-none" rows="3"></textarea>
+                            <button @click="removeInstructionStep(index)" v-if="instructions.length > 1" class="text-gray-400 hover:text-red-500 transition-colors mt-2 flex-shrink-0">
+                                <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
+                            </button>
+                        </div>
+                        <button @click="addInstructionStep" class="w-full text-center p-4 bg-gray-50 text-gray-500 hover:bg-orange-50 hover:text-orange-500 font-semibold transition-colors">
+                            + Add Step
+                        </button>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Right Column: Ingredients & Details (Sticky) -->
+            <aside class="lg:sticky top-28 h-fit">
+                <div class="bg-white/80 backdrop-blur-lg p-6 rounded-2xl shadow-lg space-y-6">
+                    <!-- Ingredients -->
+                    <div>
+                        <h3 class="text-2xl font-bold mb-3">Ingredients</h3>
+                        <div class="space-y-2">
+                             <div v-for="(ing, index) in ingredients" :key="index" class="flex gap-2 items-center">
+                                <input v-model="ing.quantity" type="text" placeholder="e.g., 1 lb" class="w-1/3 p-2 border rounded-md">
+                                <input v-model="ing.name" type="text" placeholder="e.g., Ground Beef" class="flex-grow p-2 border rounded-md">
+                                <button @click="removeIngredient(index)" v-if="ingredients.length > 1" class="text-gray-400 hover:text-red-500 transition-colors flex-shrink-0">
+                                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
+                                </button>
+                             </div>
+                        </div>
+                        <button @click="addIngredient" class="w-full mt-3 text-center py-2 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-orange-400 hover:text-orange-500 font-semibold transition-colors">
+                            + Add Ingredient
+                        </button>
+                    </div>
+
+                    <!-- Details Inputs -->
+                    <div>
+                        <h3 class="text-2xl font-bold mb-3">Details</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="font-semibold block mb-1">Cook Time (minutes)</label>
+                                <input v-model="cookTime" type="number" placeholder="e.g., 30" class="w-full p-2 border rounded-md">
+                            </div>
+                            <div>
+                                <label class="font-semibold block mb-1">Servings</label>
+                                <input v-model="servings" type="number" placeholder="e.g., 4" class="w-full p-2 border rounded-md">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Utensils -->
+                    <div>
+                        <h3 class="text-2xl font-bold mb-3">Utensils</h3>
+                        <input v-model="utensils" type="text" placeholder="e.g., Pan, Spatula, Knife" class="w-full p-2 border rounded-md" value="">
+                    </div>
+
+                    <!-- Post Button -->
+                    <div class="pt-4 border-t">
+                        <button 
+                            @click="submitRecipe"
+                            :disabled="isSubmitting"
+                            class="w-full bg-orange-500 text-white font-bold py-3 px-6 rounded-full text-lg shadow-lg hover:bg-orange-600 transition-all transform hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                            <span v-if="isSubmitting">Posting...</span>
+                            <span v-else>Post Recipe</span>
+                        </button>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+</div>
+
+<script>
+    const { createApp } = Vue
+
+    createApp({
+        data() {
+            return {
+                isScrolled: false,
+                enhanceRecipe: false,
+                // Default Gemini prompt used when the user enables enhancement.
+                defaultEnhancePrompt: `Role: You are a professional culinary documentation specialist, skilled at transforming basic recipe notes into precise, detailed, and professional cooking guides.
+
+Task: You will receive a JSON object containing a recipe. Your sole goal is to enhance the documentation of this recipe without altering its core identity.
+
+Strict Constraints:
+
+    DO NOT change the values for the following keys: title, description, cooktime, servings, or image.
+
+    Your final output MUST be a single, complete JSON object that strictly adheres to the schema of the input, with only the modified/enhanced values for the allowed fields. DO NOT include any conversational text, explanations, or markdown headings outside of the final JSON block.
+
+Enhancement Requirements:
+
+    ingredients:
+
+        Make all measurements concrete and exact (e.g., replace "a handful of" with "1/2 cup," or "some" with "1 tsp"). also use tsp instead of teaspoon, tbsp instead of tablespoon. 
+
+        Only add new ingredients if they are absolutely essential for a successful outcome based on the existing steps (e.g., "cooking oil" or "salt and pepper").
+
+        Adjust the isVeg value to true or false based on the final, verified ingredient list.
+
+    instructions:
+
+        Make every instruction step more detailed, explicit, and easy to follow.
+
+        Add new steps for preparation, cooking, and plating as necessary to ensure a beginner can successfully execute the recipe.
+
+        Specify exact cooking parameters (e.g., "preheat the oven to 375°F" or "simmer for 15 minutes").
+
+    utensils:
+
+        Ensure the list is exact and comprehensive. Include every necessary item (e.g., "measuring cups," "whisk," "9-inch baking dish").`,
+                recipeTitle: '',
+                recipeDescription: '',
+                cookTime: '',
+                servings: '',
+                utensils: '',
+                isSubmitting: false,
+                isVeg: false,
+                instructions: [
+                    { text: '' }
+                ],
+                ingredients: [
+                    { quantity: '', name: ''}
+                ],
+                imageFile: null,
+                previewUrl: null,
+                dragActive: false,
+                errors: {}
+            }
+        },
+        mounted() {
+            window.addEventListener('scroll', this.handleScroll);
+        },
+        beforeUnmount() {
+            window.removeEventListener('scroll', this.handleScroll);
+        },
+        methods: {
+            handleScroll() {
+                this.isScrolled = window.scrollY > 20;
+            },
+            handleImageSelect(e) {
+                const file = e.target.files[0];
+                if (file) this.processImageFile(file);
+            },
+            handleImageDrop(e) {
+                const file = e.dataTransfer.files[0];
+                if (file) this.processImageFile(file);
+                this.dragActive = false;
+            },
+            processImageFile(file) {
+                if (!file.type.startsWith('image/')) {
+                    this.errors.image = 'Please select an image file';
+                    return;
+                }
+                if (file.size > 5 * 1024 * 1024) {
+                    this.errors.image = 'Image must be less than 5MB';
+                    return;
+                }
+                
+                this.imageFile = file;
+                this.previewUrl = URL.createObjectURL(file);
+                this.errors.image = null;
+            },
+            validate() {
+                this.errors = {};
+                
+                if (!this.recipeTitle) this.errors.title = 'Title is required';
+                if (!this.recipeDescription) this.errors.description = 'Description is required';
+                if (!this.imageFile) this.errors.image = 'Recipe image is required';
+                if (!this.cookTime) this.errors.cookTime = 'Cook time is required';
+                if (!this.servings) this.errors.servings = 'Number of servings is required';
+                
+                // Validate ingredients
+                if (!this.ingredients.length || !this.ingredients.some(ing => ing.quantity && ing.name)) {
+                    this.errors.ingredients = 'At least one ingredient is required';
+                }
+                
+                // Validate instructions
+                if (!this.instructions.length || !this.instructions.some(inst => inst.text)) {
+                    this.errors.instructions = 'At least one instruction step is required';
+                }
+                
+                return Object.keys(this.errors).length === 0;
+            },
+            async submitRecipe() {
+                if (!this.validate()) return;
+                this.isSubmitting = true;
+                
+                const formData = new FormData();
+                formData.append('title', this.recipeTitle);
+                formData.append('description', this.recipeDescription);
+                formData.append('image', this.imageFile);
+                formData.append('cookTime', this.cookTime);
+                formData.append('servings', this.servings);
+                formData.append('isVeg', this.isVeg);
+                
+                // Filter out empty ingredients/instructions
+                const validIngredients = this.ingredients.filter(ing => ing.quantity && ing.name);
+                const validInstructions = this.instructions.filter(inst => inst.text);
+                
+                formData.append('ingredients', JSON.stringify(validIngredients));
+                formData.append('instructions', JSON.stringify(validInstructions));
+                
+                if (this.utensils) {
+                    formData.append('utensils', JSON.stringify(this.utensils.split(',').map(u => u.trim()).filter(Boolean)));
+                }
+                
+                try {
+                    // Determine API base: allow overriding via window.AUTH_API_BASE.
+                    // If the page is opened via file://, use localhost:4000 so fetch targets the running server.
+                    const apiBase = window.AUTH_API_BASE || (location.protocol === 'file:' ? 'http://localhost:4000' : '');
+                    const url = apiBase + '/api/recipes';
+
+                    // If user enabled enhancement, send enhance flag and prompt to the server so it can call Gemini/GenAI.
+                    if (this.enhanceRecipe) {
+                        formData.append('enhance', 'true');
+                        formData.append('enhancePrompt', this.defaultEnhancePrompt);
+                    }
+
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${localStorage.getItem('gg_token')}`
+                        },
+                        body: formData
+                    });
+                    
+                    if (!response.ok) {
+                        const error = await response.json();
+                        this.isSubmitting = false;
+                        throw new Error(error.message || 'Failed to post recipe');
+                    }
+                    
+                    await response.json();
+                    // signal success to home page and redirect there
+                    try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('recipePosted', 'true') } catch (err) { /* ignore */ }
+                    this.isSubmitting = false;
+                    window.location.href = 'home.html';
+                } catch (error) {
+                    this.isSubmitting = false;
+                    // Network-level failures (e.g. server not reachable, wrong origin) surface as TypeError in fetch.
+                    if (error instanceof TypeError) {
+                        const hostHint = (location.protocol === 'file:' && !window.AUTH_API_BASE) ? 'http://localhost:4000' : (window.AUTH_API_BASE || 'the API endpoint');
+                        alert(`Cannot reach the API at ${hostHint}. Make sure the backend server is running and that you opened this page using http(s) or set window.AUTH_API_BASE. (${error.message})`);
+                    } else {
+                        alert(error.message);
+                    }
+                }
+            },
+            addInstructionStep() {
+                this.instructions.push({ text: '' });
+            },
+            removeInstructionStep(index) {
+                this.instructions.splice(index, 1);
+            },
+            addIngredient() {
+                this.ingredients.push({ quantity: '', name: '' });
+            },
+            removeIngredient(index) {
+                this.ingredients.splice(index, 1);
+            }
+        }
+    }).mount('#app')
+</script>
+
+</body>
+</html>
+

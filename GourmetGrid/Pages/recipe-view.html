@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gourmet Grid - Recipe View</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: #f8f7f4;
+      }
+      /* Keep bento styles for related recipes section */
+      .bento-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        grid-auto-rows: minmax(150px, auto);
+        gap: 1.25rem;
+      }
+      .bento-item {
+        border-radius: 1.5rem;
+        overflow: hidden;
+        position: relative;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        background-color: #fff;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+      }
+      .bento-item:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+      }
+      .bento-item img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        position: absolute;
+        top: 0;
+        left: 0;
+      }
+      .bento-item .overlay {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        padding: 1rem;
+        background: linear-gradient(
+          to top,
+          rgba(0, 0, 0, 0.8),
+          rgba(0, 0, 0, 0)
+        );
+        color: white;
+      }
+      .bento-item-sm-1 {
+        grid-column: span 2;
+        grid-row: span 1;
+      }
+      .bento-item-sm-2 {
+        grid-column: span 1;
+        grid-row: span 1;
+      }
+      .bento-item-sm-3 {
+        grid-column: span 1;
+        grid-row: span 1;
+      }
+    </style>
+  </head>
+  <body class="text-gray-800">
+    <div id="app">
+      <!-- Header (Same as Home Page) -->
+      <header
+        :class="['sticky top-0 z-10 transition-all duration-300 ease-in-out', !isScrolled ? 'bg-white/80 backdrop-blur-md shadow-sm' : '']"
+      >
+        <nav
+          :class="['container mx-auto px-6 grid grid-cols-3 items-center transition-all duration-300 ease-in-out', isScrolled ? 'py-2' : 'py-4']"
+        >
+          <!-- Left: Logo -->
+          <div class="justify-self-start">
+            <a
+              href="index.html"
+              v-if="!isScrolled"
+              class="text-2xl font-bold text-orange-600 transition-opacity duration-300 ease-in-out"
+            >
+              GourmetGrid
+            </a>
+          </div>
+
+          <!-- Center: Navigation Buttons -->
+          <div
+            :class="['justify-self-center flex items-center space-x-2 md:space-x-4 transition-all duration-300 ease-in-out', isScrolled ? 'bg-white/90 backdrop-blur-lg shadow-lg rounded-full p-2' : '']"
+          >
+            <a
+              href="home.html"
+              class="px-4 py-2 text-gray-600 hover:text-orange-500 rounded-full font-semibold transition-colors"
+              >Home</a
+            >
+            <a
+              href="cook-mode-1.html"
+              class="px-4 py-2 text-gray-600 hover:text-orange-500 rounded-full font-semibold transition-colors"
+              >Cook</a
+            >
+            <a
+              href="plan.html"
+              class="px-4 py-2 text-gray-600 hover:text-orange-500 rounded-full font-semibold transition-colors"
+              >Plan</a
+            >
+          </div>
+
+          <!-- Right: User Avatar -->
+          <div class="justify-self-end">
+            <div class="gg-avatar-wrap relative inline-block">
+              <img
+                src="https://placehold.co/40x40/orange/white?text=A"
+                alt="User Avatar"
+                class="gg-avatar w-10 h-10 rounded-full cursor-pointer"
+              />
+              <div
+                class="gg-avatar-menu hidden absolute right-0 mt-2 w-44 bg-white rounded-lg shadow-lg py-2 text-sm z-50"
+              >
+                <div class="px-4 py-2 border-b">
+                  <div class="gg-username font-semibold">User</div>
+                </div>
+                <a href="#" class="gg-account block px-4 py-2 hover:bg-gray-100"
+                  >Account</a
+                >
+                <button
+                  class="gg-signout w-full text-left px-4 py-2 hover:bg-gray-100"
+                >
+                  Sign out
+                </button>
+              </div>
+            </div>
+          </div>
+        </nav>
+      </header>
+
+      <!-- Main Content -->
+      <main class="container mx-auto p-6 lg:p-8" v-if="recipe && recipe.title">
+        <!-- Full-width Recipe Image -->
+        <section class="mb-8">
+          <div class="rounded-2xl overflow-hidden shadow-lg">
+            <img
+              :src="resolveImage(recipe.image)"
+              :alt="recipe.title"
+              class="w-full h-[300px] md:h-[400px] lg:h-[500px] object-cover"
+            />
+          </div>
+        </section>
+
+        <!-- Recipe Header -->
+        <section class="mb-8">
+          <h1 class="text-4xl lg:text-5xl font-bold mb-4">
+            {{ recipe.title }}
+          </h1>
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <img
+                :src="recipe.user.avatar || avatarFor(recipe.user.name, 40)"
+                alt="Author Avatar"
+                class="w-10 h-10 rounded-full"
+              />
+              <div>
+                <p class="font-semibold">{{ recipe.user.name }}</p>
+                <p class="text-sm text-gray-500">Posted on {{ recipe.date }}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-3">
+              <button
+                :class="['flex items-center gap-2 px-4 py-2 font-semibold rounded-full transition-colors', recipe.saved ? 'bg-orange-500/80 text-white' : 'bg-orange-100/80 text-orange-600 hover:bg-orange-200/80']"
+                @click="toggleSave"
+              >
+                <svg
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"
+                  ></path>
+                </svg>
+                <span>{{ recipe.saved ? 'Saved' : 'Save Recipe' }}</span>
+              </button>
+              <button
+                :class="['p-2 rounded-full transition-colors', recipe.liked ? 'bg-red-100 text-red-600' : 'bg-gray-100 text-gray-600 hover:bg-gray-200']"
+                @click="toggleLike"
+              >
+                <svg
+                  class="w-6 h-6"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M4.318 6.318a4.5 4.5 0 016.364 0L12 7.636l1.318-1.318a4.5 4.5 0 016.364 6.364L12 20.364l-7.682-7.682a4.5 4.5 0 010-6.364z"
+                  ></path>
+                </svg>
+                <span class="ml-1 text-sm font-semibold"
+                  >{{ recipe.likes || 0 }}</span
+                >
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Recipe Main Content -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <!-- Left Column: Stats, Description & Instructions -->
+          <div class="lg:col-span-2">
+            <!-- Stats Pills -->
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
+              <div
+                class="bg-white/80 backdrop-blur-md p-4 rounded-xl shadow-sm text-center"
+              >
+                <p class="text-sm text-gray-500">Cook Time</p>
+                <p class="font-bold text-lg">{{ recipe.stats.cookTime }}</p>
+              </div>
+              <div
+                class="bg-white/80 backdrop-blur-md p-4 rounded-xl shadow-sm text-center"
+              >
+                <p class="text-sm text-gray-500">Servings</p>
+                <p class="font-bold text-lg">{{ recipe.stats.servings }}</p>
+              </div>
+              <div
+                class="bg-white/80 backdrop-blur-md p-4 rounded-xl shadow-sm text-center col-span-2 md:col-span-1"
+              >
+                <p class="text-sm text-gray-500">Difficulty</p>
+                <p class="font-bold text-lg">{{ recipe.stats.difficulty }}</p>
+              </div>
+            </div>
+
+            <p class="text-gray-700 leading-relaxed mb-8">
+              {{ recipe.description }}
+            </p>
+
+            <div class="space-y-6">
+              <h2 class="text-2xl font-bold border-b pb-2">Instructions</h2>
+              <div
+                v-for="(step, index) in recipe.instructions"
+                :key="index"
+                class="flex gap-4"
+              >
+                <div
+                  class="flex-shrink-0 w-10 h-10 bg-orange-500 text-white font-bold rounded-full flex items-center justify-center"
+                >
+                  {{ index + 1 }}
+                </div>
+                <p class="text-gray-800 leading-relaxed pt-1.5">{{ step }}</p>
+              </div>
+            </div>
+
+            <!-- Utensils Section -->
+            <div class="mt-12">
+              <h2 class="text-2xl font-bold border-b pb-2 mb-6">
+                Utensils Required
+              </h2>
+              <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                <div
+                  v-for="(tool, idx) in recipe.utensils"
+                  :key="tool.name || idx"
+                  class="bg-white/80 backdrop-blur-md p-4 rounded-xl shadow-sm flex flex-col items-center justify-center text-center gap-2 transition-transform duration-200 hover:scale-105 cursor-pointer"
+                >
+                  <div
+                    class="text-orange-500"
+                    v-html="(typeof tool === 'object' && tool.icon) ? tool.icon : ''"
+                  ></div>
+                  <span class="font-semibold text-gray-700"
+                    >{{ typeof tool === 'string' ? tool : (tool.name || '')
+                    }}</span
+                  >
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Ingredients -->
+          <aside class="lg:col-span-1">
+            <div
+              class="sticky top-28 bg-white/90 backdrop-blur-lg p-6 rounded-2xl shadow-lg"
+            >
+              <a
+                :href="recipe && recipe.id ? `cook-mode-2.html?id=${recipe.id}` : '#'"
+                class="w-full flex items-center justify-center gap-2 py-3 mb-6 bg-orange-500 text-white font-bold text-lg rounded-full hover:bg-orange-600 transition-colors shadow-lg hover:shadow-orange-400/40 transform hover:-translate-y-1 ease-in-out duration-300"
+              >
+                <svg
+                  class="w-6 h-6"
+                  fill="currentColor"
+                  viewBox="0 0 20 20"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    fill-rule="evenodd"
+                    d="M12.395 2.553a1 1 0 00-1.45.385c-.345.678-.5 1.228-.5 1.622 0 .399.155.944.5 1.622.345.678.89.385 1.45.385.645 0 1.128-.259 1.45-.649.322-.39.402-.51.448-.634a1.73 1.73 0 00.032-.321c-.046-.124-.126-.244-.448-.634-.322-.39-.805-.649-1.45-.649zm-6.341 0c-.645 0-1.128.259-1.45.649-.322-.39-.402-.51-.448-.634a1.73 1.73 0 00.032.321c.046.124.126.244.448.634.322.39.805.649 1.45.649.56 0 1.105.293 1.45-.385.345-.678.5-1.228.5-1.622 0-.399-.155-.944-.5-1.622-.345-.678-.89-.385-1.45-.385zM10 18a8 8 0 100-16 8 8 0 000 16z"
+                    clip-rule="evenodd"
+                  ></path>
+                </svg>
+                <span>COOK NOW</span>
+              </a>
+              <h2 class="text-2xl font-bold mb-4">Ingredients</h2>
+              <ul class="space-y-3">
+                <li
+                  v-for="ing in recipe.ingredients"
+                  :key="ing.name"
+                  class="flex items-center gap-3"
+                >
+                  <span class="font-medium text-orange-600 w-1/4"
+                    >{{ ing.quantity }}</span
+                  >
+                  <span class="text-gray-700">{{ ing.name }}</span>
+                </li>
+              </ul>
+            </div>
+          </aside>
+        </section>
+
+        <!-- Related Recipes -->
+        <section class="mt-16">
+          <h2 class="text-3xl font-bold mb-8">You Might Also Like</h2>
+          <div class="bento-grid">
+            <div
+              v-for="related in relatedRecipes"
+              :key="related.id"
+              :class="['bento-item', related.gridClass]"
+            >
+              <img :src="resolveImage(related.image)" :alt="related.title" />
+              <div class="overlay">
+                <h3 class="text-xl font-bold">{{ related.title }}</h3>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Footer (Same as Home Page) -->
+      <footer ref="pageFooter" class="bg-gray-800 text-white mt-16">
+        <div class="container mx-auto px-6 py-12">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+            <div class="col-span-1 md:col-span-2 lg:col-span-1">
+              <h3 class="text-2xl font-bold text-orange-500">GourmetGrid</h3>
+              <p class="mt-2 text-gray-400">
+                Discover, cook, and share amazing recipes from around the world.
+              </p>
+            </div>
+            <div>
+              <h4 class="font-semibold tracking-wider uppercase">Links</h4>
+              <ul class="mt-4 space-y-2">
+                <li>
+                  <a
+                    href="#"
+                    class="text-gray-400 hover:text-white transition-colors"
+                    >Categories</a
+                  >
+                </li>
+                <li>
+                  <a
+                    href="#"
+                    class="text-gray-400 hover:text-white transition-colors"
+                    >Meal Plans</a
+                  >
+                </li>
+                <li>
+                  <a
+                    href="#"
+                    class="text-gray-400 hover:text-white transition-colors"
+                    >Top Chefs</a
+                  >
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h4 class="font-semibold tracking-wider uppercase">Company</h4>
+              <ul class="mt-4 space-y-2">
+                <li>
+                  <a
+                    href="#"
+                    class="text-gray-400 hover:text-white transition-colors"
+                    >About Us</a
+                  >
+                </li>
+                <li>
+                  <a
+                    href="#"
+                    class="text-gray-400 hover:text-white transition-colors"
+                    >Careers</a
+                  >
+                </li>
+                <li>
+                  <a
+                    href="#"
+                    class="text-gray-400 hover:text-white transition-colors"
+                    >Contact</a
+                  >
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h4 class="font-semibold tracking-wider uppercase">Follow Us</h4>
+              <div class="flex mt-4 space-x-4">
+                <a
+                  href="#"
+                  class="text-gray-400 hover:text-white transition-colors"
+                  ><svg
+                    class="h-6 w-6"
+                    fill="currentColor"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path
+                      fill-rule="evenodd"
+                      d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z"
+                      clip-rule="evenodd"
+                    /></svg
+                ></a>
+                <a
+                  href="#"
+                  class="text-gray-400 hover:text-white transition-colors"
+                  ><svg
+                    class="h-6 w-6"
+                    fill="currentColor"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M8.29 20.251c7.547 0 11.675-6.253 11.675-11.675 0-.178 0-.355-.012-.53A8.348 8.348 0 0022 5.92a8.19 8.19 0 01-2.357.646 4.118 4.118 0 001.804-2.27 8.224 8.224 0 01-2.605.996 4.107 4.107 0 00-6.993 3.743 11.65 11.65 0 01-8.457-4.287 4.106 4.106 0 001.27 5.477A4.072 4.072 0 012.8 9.71v.052a4.105 4.105 0 003.292 4.022 4.095 4.095 0 01-1.853.07 4.108 4.108 0 003.834 2.85A8.233 8.233 0 012 18.407a11.616 11.616 0 006.29 1.84"
+                    /></svg
+                ></a>
+                <a
+                  href="#"
+                  class="text-gray-400 hover:text-white transition-colors"
+                  ><svg
+                    class="h-6 w-6"
+                    fill="currentColor"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path
+                      fill-rule="evenodd"
+                      d="M12.315 2c2.43 0 2.784.013 3.808.06 1.064.049 1.791.218 2.427.465a4.902 4.902 0 011.772 1.153 4.902 4.902 0 011.153 1.772c.247.636.416 1.363.465 2.427.048 1.024.06 1.378.06 3.808s-.012 2.784-.06 3.808c-.049 1.064-.218 1.791-.465 2.427a4.902 4.902 0 01-1.153 1.772 4.902 4.902 0 01-1.772 1.153c-.636.247-1.363.416-2.427.465-1.024.048-1.378.06-3.808.06s-2.784-.013-3.808-.06c-1.064-.049-1.791-.218-2.427-.465a4.902 4.902 0 01-1.772-1.153 4.902 4.902 0 01-1.153-1.772c-.247-.636-.416-1.363-.465-2.427-.048-1.024-.06-1.378-.06-3.808s.012-2.784.06-3.808c.049-1.064.218-1.791.465-2.427A4.902 4.902 0 013.45 3.666 4.902 4.902 0 015.223 2.513c.636-.247 1.363-.416 2.427-.465C8.677 2.013 9.031 2 11.465 2h.85m0 2.163h-.85c-2.394 0-2.72.01-3.688.056-1.003.046-1.57.2-2.04.385-.47.185-.844.42-1.22.796-.375.375-.61.75-.796 1.22-.185.47-.339 1.037-.385 2.04-.046.968-.056 1.294-.056 3.688s.01 2.72.056 3.688c.046 1.003.2 1.57.385 2.04.185.47.42.844.796 1.22.375.375.75.61 1.22.796.47.185 1.037.339 2.04.385.968.046 1.294.056 3.688.056h.85c2.394 0 2.72-.01 3.688-.056 1.003-.046 1.57-.2 2.04-.385.47-.185.844-.42 1.22-.796.375.375-.61.75-.796-1.22.185-.47.339-1.037-.385-2.04.046-.968.056-1.294.056-3.688s-.01-2.72-.056-3.688c-.046-1.003-.2-1.57-.385-2.04-.185-.47-.42-.844-.796-1.22-.375-.375-.75-.61-1.22-.796-.47-.185-1.037-.339-2.04-.385C15.19 4.172 14.864 4.163 12.43 4.163h-.85z"
+                      clip-rule="evenodd"
+                    />
+                    <path
+                      d="M12 6.848c-2.848 0-5.152 2.304-5.152 5.152s2.304 5.152 5.152 5.152 5.152-2.304 5.152-5.152S14.848 6.848 12 6.848zM12 15a3 3 0 110-6 3 3 0 010 6z"
+                    />
+                    <path
+                      d="M16.965 6.575a1.2 1.2 0 11-2.4 0 1.2 1.2 0 012.4 0z"
+                    /></svg
+                ></a>
+              </div>
+            </div>
+          </div>
+          <div
+            class="mt-8 pt-8 border-t border-gray-700 text-center text-gray-500 text-sm"
+          >
+            &copy; 2025 GourmetGrid. All rights reserved.
+          </div>
+        </div>
+      </footer>
+      <script src="../Assets/js/auth-guard.js"></script>
+      <script src="../Assets/js/avatar-menu.js"></script>
+    </div>
+
+    <script>
+      const { createApp } = Vue;
+      createApp({
+        data() {
+          return {
+            isScrolled: false,
+            recipe: null,
+            relatedRecipes: [],
+            user: { username: "", avatarURL: "" },
+          };
+        },
+        mounted() {
+          window.addEventListener("scroll", this.handleScroll);
+          // load recipe by id from query string
+          const params = new URLSearchParams(window.location.search);
+          const id = params.get("id");
+          if (id) {
+            const API_BASE = window.AUTH_API_BASE || "http://localhost:4000";
+            fetch(`${API_BASE}/api/recipes/${id}`)
+              .then(async (res) => {
+                if (!res.ok) return console.error("Failed to load recipe");
+                const data = await res.json();
+                // normalize
+                this.recipe = {
+                  id: data._id || data.id,
+                  title: data.title || "",
+                  image: data.image || "",
+                  user: {
+                    name:
+                      (data.user && (data.user.username || data.user.name)) ||
+                      "User",
+                    avatar: (data.user && data.user.avatarURL) || "",
+                  },
+                  date: new Date(data.createdAt).toLocaleDateString(),
+                  description: data.description || "",
+                  stats: {
+                    cookTime: data.cookTime || "",
+                    servings: data.servings || "",
+                    difficulty: data.difficulty || "Medium",
+                  },
+                  ingredients: data.ingredients || [],
+                  instructions: (data.instructions || []).map((i) =>
+                    typeof i === "string" ? i : i.text || ""
+                  ),
+                  utensils: data.utensils || [],
+                  liked: !!data.liked,
+                  likes: data.likes || 0,
+                  saved: !!data.saved,
+                };
+              })
+              .catch((err) => console.error(err));
+          }
+          // fetch logged-in user for navbar avatar
+          const token = localStorage.getItem("gg_token");
+          if (token) {
+            fetch(
+              (window.AUTH_API_BASE || "http://localhost:4000/api/auth") +
+                "/me",
+              { headers: { Authorization: "Bearer " + token } }
+            )
+              .then((res) => (res.ok ? res.json() : null))
+              .then((data) => {
+                if (data)
+                  this.user = {
+                    username: data.username,
+                    avatarURL: data.avatarURL,
+                  };
+              });
+          }
+        },
+        beforeUnmount() {
+          window.removeEventListener("scroll", this.handleScroll);
+        },
+        methods: {
+          handleScroll() {
+            this.isScrolled = window.scrollY > 20;
+          },
+          resolveImage(src) {
+            if (!src) return "";
+            if (src.startsWith("http://") || src.startsWith("https://"))
+              return src;
+            return (window.AUTH_API_BASE || "http://localhost:4000") + src;
+          },
+          avatarFor(name, size = 32) {
+            const letter = (name || "U").trim().charAt(0).toUpperCase();
+            return `https://placehold.co/${size}x${size}/c7d2fe/3f3f46?text=${encodeURIComponent(
+              letter
+            )}`;
+          },
+          async toggleLike() {
+            const API_BASE = window.AUTH_API_BASE || "http://localhost:4000";
+            const action = this.recipe.liked ? "unlike" : "like";
+            try {
+              const res = await fetch(
+                `${API_BASE}/api/recipes/${this.recipe.id}/like`,
+                {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    Authorization:
+                      "Bearer " + (localStorage.getItem("gg_token") || ""),
+                  },
+                  body: JSON.stringify({ action }),
+                }
+              );
+              const data = await res.json();
+              if (res.ok) {
+                this.recipe.liked = !this.recipe.liked;
+                this.recipe.likes = data.likes;
+              }
+            } catch (e) {}
+          },
+          async toggleSave() {
+            const API_BASE = window.AUTH_API_BASE || "http://localhost:4000";
+            const action = this.recipe.saved ? "unsave" : "save";
+            try {
+              const res = await fetch(
+                `${API_BASE}/api/recipes/${this.recipe.id}/save`,
+                {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    Authorization:
+                      "Bearer " + (localStorage.getItem("gg_token") || ""),
+                  },
+                  body: JSON.stringify({ action }),
+                }
+              );
+              if (res.ok) {
+                this.recipe.saved = !this.recipe.saved;
+              }
+            } catch (e) {}
+          },
+        },
+      }).mount("#app");
+    </script>
+    <script src="../Assets/js/avatar-menu.js"></script>
+  </body>
+</html>

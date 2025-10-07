@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gourmet Grid - Home (Vue)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: #f8f7f4;
+      }
+      /* Bento Grid Styles */
+      .bento-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        grid-auto-rows: minmax(150px, auto);
+        gap: 1.25rem; /* 20px */
+      }
+      .bento-item {
+        border-radius: 1.5rem; /* 24px */
+        overflow: hidden;
+        position: relative;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        background-color: #fff;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+      }
+      .bento-item:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+      }
+      .bento-item img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        position: absolute;
+        top: 0;
+        left: 0;
+      }
+      .bento-item .overlay {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        padding: 1.5rem; /* 24px */
+        background: linear-gradient(
+          to top,
+          rgba(0, 0, 0, 0.8),
+          rgba(0, 0, 0, 0)
+        );
+        color: white;
+      }
+      .bento-item-1 {
+        grid-column: span 2;
+        grid-row: span 2;
+      }
+      .bento-item-2 {
+        grid-column: span 1;
+        grid-row: span 1;
+      }
+      .bento-item-3 {
+        grid-column: span 1;
+        grid-row: span 2;
+      }
+      .bento-item-4 {
+        grid-column: span 1;
+        grid-row: span 1;
+      }
+      .bento-item-5 {
+        grid-column: span 2;
+        grid-row: span 1;
+      }
+      .bento-item-6 {
+        grid-column: span 1;
+        grid-row: span 1;
+      }
+      .bento-item-7 {
+        grid-column: span 1;
+        grid-row: span 1;
+      }
+
+      @media (max-width: 1024px) {
+        .bento-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .bento-item-1,
+        .bento-item-2,
+        .bento-item-3,
+        .bento-item-4,
+        .bento-item-5,
+        .bento-item-6,
+        .bento-item-7 {
+          grid-column: span 2;
+          grid-row: span 1;
+        }
+        .bento-item-1 {
+          grid-row: span 2;
+        }
+        .bento-item-3 {
+          grid-row: span 2;
+        }
+      }
+
+      /* Community Feed Styles */
+      .community-feed-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.5rem; /* 24px */
+      }
+      @media (max-width: 768px) {
+        .community-feed-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .recipe-card .like-btn.liked .heart-icon {
+        fill: #ef4444; /* red-500 */
+        stroke: #ef4444; /* red-500 */
+      }
+      .recipe-card .save-btn.saved .bookmark-icon {
+        fill: #f97316; /* orange-500 */
+        stroke: #f97316; /* orange-500 */
+      }
+    </style>
+  </head>
+  <body class="text-gray-800">
+    <div id="app">
+      <!-- Success alert (hidden by default) -->
+      <div
+        v-if="showSuccessAlert"
+        class="fixed top-4 left-1/2 z-50 -translate-x-1/2 bg-green-500 text-white px-4 py-2 rounded-full shadow-lg flex items-center gap-2 transition-transform duration-500"
+        :class="showSuccessAlert ? 'translate-y-0 opacity-100' : '-translate-y-8 opacity-0'"
+      >
+        <svg
+          class="w-5 h-5"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M5 13l4 4L19 7"
+          ></path>
+        </svg>
+        <span class="font-medium">Recipe posted successfully</span>
+      </div>
+      <!-- ... existing header code ... -->
+      <header
+        :class="['sticky top-0 z-10 transition-all duration-300 ease-in-out', !isScrolled ? 'bg-white/80 backdrop-blur-md shadow-sm' : '']"
+      >
+        <nav
+          :class="['container mx-auto px-6 grid grid-cols-3 items-center transition-all duration-300 ease-in-out', isScrolled ? 'py-2' : 'py-4']"
+        >
+          <!-- Left: Logo -->
+          <div class="justify-self-start">
+            <div
+              v-if="!isScrolled"
+              class="text-2xl font-bold text-orange-600 transition-opacity duration-300 ease-in-out"
+            >
+              GourmetGrid
+            </div>
+          </div>
+
+          <!-- Center: Navigation Buttons -->
+          <div
+            :class="['justify-self-center flex items-center space-x-2 md:space-x-4 transition-all duration-300 ease-in-out', isScrolled ? 'bg-white/90 backdrop-blur-lg shadow-lg rounded-full p-2' : '']"
+          >
+            <a
+              href="home.html"
+              class="px-4 py-2 text-white bg-orange-500 rounded-full font-semibold shadow-md hover:bg-orange-600 transition-colors"
+              >Home</a
+            >
+            <a
+              href="cook-mode-1.html"
+              class="px-4 py-2 text-gray-600 hover:text-orange-500 rounded-full font-semibold transition-colors"
+              >Cook</a
+            >
+            <a
+              href="plan.html"
+              class="px-4 py-2 text-gray-600 hover:text-orange-500 rounded-full font-semibold transition-colors"
+              >Plan</a
+            >
+          </div>
+
+          <!-- Right: User Avatar -->
+          <div
+            :class="['justify-self-end transition-all duration-300 ease-in-out', isScrolled ? 'bg-white/90 backdrop-blur-lg shadow-lg rounded-full p-1' : '']"
+          >
+            <div class="gg-avatar-wrap relative inline-block">
+              <img
+                src="https://placehold.co/40x40/orange/white?text=I"
+                alt="User Avatar"
+                class="gg-avatar w-10 h-10 rounded-full cursor-pointer"
+              />
+              <div
+                class="gg-avatar-menu hidden absolute right-0 mt-2 w-44 bg-white rounded-lg shadow-lg py-2 text-sm z-50"
+              >
+                <div class="px-4 py-2 border-b">
+                  <div class="gg-username font-semibold">User</div>
+                </div>
+                <a href="#" class="gg-account block px-4 py-2 hover:bg-gray-100"
+                  >Account</a
+                >
+                <button
+                  class="gg-signout w-full text-left px-4 py-2 hover:bg-gray-100"
+                >
+                  Sign out
+                </button>
+              </div>
+            </div>
+          </div>
+        </nav>
+      </header>
+
+      <!-- Main Content -->
+      <main class="container mx-auto p-6 lg:p-8">
+        <!-- ... existing featured recipes section ... -->
+        <section class="mb-16">
+          <h1 class="text-3xl font-bold mb-8">Featured Recipes</h1>
+          <div class="bento-grid">
+            <div
+              v-for="recipe in featuredRecipes"
+              :key="recipe.id"
+              :class="['bento-item', recipe.gridClass]"
+            >
+              <img :src="recipe.image" :alt="recipe.title" />
+              <div class="overlay">
+                <span
+                  v-if="recipe.tag"
+                  :class="['text-xs', 'text-white', 'px-2', 'py-1', 'rounded-full', recipe.tagColor]"
+                  >{{ recipe.tag }}</span
+                >
+                <h2 class="text-2xl font-bold mt-2">{{ recipe.title }}</h2>
+                <p v-if="recipe.description" class="text-sm opacity-90">
+                  {{ recipe.description }}
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Community Feed Section -->
+        <section>
+          <h2 class="text-3xl font-bold mb-8">Fresh from the Community</h2>
+          <div class="community-feed-grid">
+            <article
+              v-for="recipe in communityRecipes"
+              :key="recipe.id"
+              class="recipe-card bg-white rounded-2xl shadow-md overflow-hidden transition hover:shadow-xl flex flex-col cursor-pointer"
+              @click="openRecipe(recipe)"
+            >
+              <header class="p-4 flex items-center gap-3">
+                <img
+                  :src="avatarFor(recipe.user.name,32)"
+                  alt="User Avatar"
+                  class="w-8 h-8 rounded-full"
+                />
+                <span class="font-semibold text-sm"
+                  >{{ recipe.user.name }}</span
+                >
+              </header>
+              <div class="relative">
+                <img
+                  :src="resolveImage(recipe.image)"
+                  alt="Recipe Image"
+                  class="w-full h-64 object-cover"
+                />
+                <div
+                  class="absolute bottom-3 left-3 flex flex-wrap items-center gap-2"
+                >
+                  <span
+                    class="flex items-center gap-1.5 text-xs font-semibold text-white px-2 py-1 rounded-full bg-black/20 backdrop-blur-sm"
+                  >
+                    <span
+                      :class="['w-2 h-2 rounded-full', recipe.isVeg ? 'bg-green-400' : 'bg-red-400']"
+                    ></span>
+                    {{ recipe.isVeg ? 'Veg' : 'Non-Veg' }}
+                  </span>
+                  <span
+                    class="flex items-center gap-1 text-xs font-semibold text-white px-2 py-1 rounded-full bg-black/20 backdrop-blur-sm"
+                  >
+                    <svg
+                      class="w-4 h-4"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                      ></path>
+                    </svg>
+                    {{ recipe.cookTime }}
+                  </span>
+                  <span
+                    v-for="(ing, idx) in (recipe.ingredients || []).slice(0,3)"
+                    :key="idx"
+                    class="text-xs font-semibold text-white px-2 py-1 rounded-full bg-black/20 backdrop-blur-sm hidden sm:inline-flex"
+                  >
+                    {{ ing.name || ing }}
+                  </span>
+                </div>
+              </div>
+              <div class="p-4 flex-grow">
+                <h3 class="font-bold text-lg mb-1">{{ recipe.title }}</h3>
+                <p class="text-gray-700 text-sm">
+                  <span class="font-semibold">{{ recipe.user.name }}</span>
+                  {{ recipe.description || recipe.caption }}
+                </p>
+              </div>
+              <footer
+                class="p-4 pt-0 mt-auto flex justify-between items-center"
+              >
+                <div class="flex gap-4 items-center">
+                  <button
+                    @click.stop="toggleLike(recipe)"
+                    :class="{ liked: recipe.liked }"
+                    class="like-btn flex items-center gap-1"
+                  >
+                    <svg
+                      class="heart-icon w-6 h-6 text-gray-500 transition-colors"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M4.318 6.318a4.5 4.5 0 016.364 0L12 7.636l1.318-1.318a4.5 4.5 0 016.364 6.364L12 20.364l-7.682-7.682a4.5 4.5 0 010-6.364z"
+                      ></path>
+                    </svg>
+                    <span class="ml-1 text-sm">{{ recipe.likes || 0 }}</span>
+                  </button>
+                </div>
+                <button
+                  @click.stop="toggleSave(recipe)"
+                  :class="{ saved: recipe.saved }"
+                  class="save-btn"
+                >
+                  <svg
+                    class="bookmark-icon w-6 h-6 text-gray-500 transition-colors"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"
+                    ></path>
+                  </svg>
+                </button>
+              </footer>
+            </article>
+          </div>
+        </section>
+      </main>
+
+      <!-- Footer -->
+      <footer ref="pageFooter" class="bg-gray-800 text-white mt-16">
+        <div class="container mx-auto px-6 py-12">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+            <div class="col-span-1 md:col-span-2 lg:col-span-1">
+              <h3 class="text-2xl font-bold text-orange-500">GourmetGrid</h3>
+              <p class="mt-2 text-gray-400">
+                Discover, cook, and share amazing recipes from around the world.
+              </p>
+            </div>
+            <div>
+              <h4 class="font-semibold tracking-wider uppercase">Links</h4>
+              <ul class="mt-4 space-y-2">
+                <li>
+                  <a
+                    href="#"
+                    class="text-gray-400 hover:text-white transition-colors"
+                    >Categories</a
+                  >
+                </li>
+                <li>
+                  <a
+                    href="#"
+                    class="text-gray-400 hover:text-white transition-colors"
+                    >Meal Plans</a
+                  >
+                </li>
+                <li>
+                  <a
+                    href="#"
+                    class="text-gray-400 hover:text-white transition-colors"
+                    >Top Chefs</a
+                  >
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h4 class="font-semibold tracking-wider uppercase">Company</h4>
+              <ul class="mt-4 space-y-2">
+                <li>
+                  <a
+                    href="#"
+                    class="text-gray-400 hover:text-white transition-colors"
+                    >About Us</a
+                  >
+                </li>
+                <li>
+                  <a
+                    href="#"
+                    class="text-gray-400 hover:text-white transition-colors"
+                    >Careers</a
+                  >
+                </li>
+                <li>
+                  <a
+                    href="#"
+                    class="text-gray-400 hover:text-white transition-colors"
+                    >Contact</a
+                  >
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h4 class="font-semibold tracking-wider uppercase">Follow Us</h4>
+              <div class="flex mt-4 space-x-4">
+                <a
+                  href="#"
+                  class="text-gray-400 hover:text-white transition-colors"
+                >
+                  <svg
+                    class="h-6 w-6"
+                    fill="currentColor"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path
+                      fill-rule="evenodd"
+                      d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z"
+                      clip-rule="evenodd"
+                    />
+                  </svg>
+                </a>
+                <a
+                  href="#"
+                  class="text-gray-400 hover:text-white transition-colors"
+                >
+                  <svg
+                    class="h-6 w-6"
+                    fill="currentColor"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M8.29 20.251c7.547 0 11.675-6.253 11.675-11.675 0-.178 0-.355-.012-.53A8.348 8.348 0 0022 5.92a8.19 8.19 0 01-2.357.646 4.118 4.118 0 001.804-2.27 8.224 8.224 0 01-2.605.996 4.107 4.107 0 00-6.993 3.743 11.65 11.65 0 01-8.457-4.287 4.106 4.106 0 001.27 5.477A4.072 4.072 0 012.8 9.71v.052a4.105 4.105 0 003.292 4.022 4.095 4.095 0 01-1.853.07 4.108 4.108 0 003.834 2.85A8.233 8.233 0 012 18.407a11.616 11.616 0 006.29 1.84"
+                    />
+                  </svg>
+                </a>
+                <a
+                  href="#"
+                  class="text-gray-400 hover:text-white transition-colors"
+                >
+                  <svg
+                    class="h-6 w-6"
+                    fill="currentColor"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path
+                      fill-rule="evenodd"
+                      d="M12.315 2c2.43 0 2.784.013 3.808.06 1.064.049 1.791.218 2.427.465a4.902 4.902 0 011.772 1.153 4.902 4.902 0 011.153 1.772c.247.636.416 1.363.465 2.427.048 1.024.06 1.378.06 3.808s-.012 2.784-.06 3.808c-.049 1.064-.218 1.791-.465 2.427a4.902 4.902 0 01-1.153 1.772 4.902 4.902 0 01-1.772 1.153c-.636.247-1.363.416-2.427.465-1.024.048-1.378.06-3.808.06s-2.784-.013-3.808-.06c-1.064-.049-1.791-.218-2.427-.465a4.902 4.902 0 01-1.772-1.153 4.902 4.902 0 01-1.153-1.772c-.247-.636-.416-1.363-.465-2.427-.048-1.024-.06-1.378-.06-3.808s.012-2.784.06-3.808c.049-1.064.218-1.791.465-2.427A4.902 4.902 0 013.45 3.666 4.902 4.902 0 015.223 2.513c.636-.247 1.363-.416 2.427-.465C8.677 2.013 9.031 2 11.465 2h.85m0 2.163h-.85c-2.394 0-2.72.01-3.688.056-1.003.046-1.57.2-2.04.385-.47.185-.844.42-1.22.796-.375.375-.61.75-.796 1.22-.185.47-.339 1.037-.385 2.04-.046.968-.056 1.294-.056 3.688s.01 2.72.056 3.688c.046 1.003.2 1.57.385 2.04.185.47.42.844.796 1.22.375.375.75.61 1.22.796.47.185 1.037.339 2.04.385.968.046 1.294.056 3.688.056h.85c2.394 0 2.72-.01 3.688-.056 1.003-.046 1.57-.2 2.04-.385.47-.185.844-.42 1.22-.796.375-.375.61-.75.796-1.22.185-.47.339-1.037-.385-2.04.046-.968.056-1.294.056-3.688s-.01-2.72-.056-3.688c-.046-1.003-.2-1.57-.385-2.04-.185-.47-.42-.844-.796-1.22-.375-.375-.75-.61-1.22-.796-.47-.185-1.037-.339-2.04-.385C15.19 4.172 14.864 4.163 12.43 4.163h-.85z"
+                      clip-rule="evenodd"
+                    />
+                    <path
+                      d="M12 6.848c-2.848 0-5.152 2.304-5.152 5.152s2.304 5.152 5.152 5.152 5.152-2.304 5.152-5.152S14.848 6.848 12 6.848zM12 15a3 3 0 110-6 3 3 0 010 6z"
+                    />
+                    <path
+                      d="M16.965 6.575a1.2 1.2 0 11-2.4 0 1.2 1.2 0 012.4 0z"
+                    />
+                  </svg>
+                </a>
+              </div>
+            </div>
+          </div>
+          <div
+            class="mt-8 pt-8 border-t border-gray-700 text-center text-gray-500 text-sm"
+          >
+            &copy; 2025 GourmetGrid. All rights reserved.
+          </div>
+        </div>
+      </footer>
+      <script src="../Assets/js/auth-guard.js"></script>
+
+      <!-- Post Button -->
+      <button
+        id="post-btn"
+        class="fixed bottom-8 left-1/2 -translate-x-1/2 z-20 flex items-center gap-3 px-6 py-4 bg-white/80 backdrop-blur-md text-orange-500 font-bold rounded-full shadow-lg hover:bg-white/95 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 focus:ring-offset-f8f7f4 transition-all duration-500 ease-in-out"
+        :class="isFooterVisible ? 'opacity-0 translate-y-12 pointer-events-none' : 'opacity-100'"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          class="h-6 w-6"
+          viewBox="0 0 20 20"
+          fill="currentColor"
+        >
+          <path
+            fill-rule="evenodd"
+            d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
+            clip-rule="evenodd"
+          />
+        </svg>
+        <span class="text-lg">Post</span>
+      </button>
+    </div>
+
+    <script>
+      const { createApp } = Vue;
+
+      window.vueApp = createApp({
+        data() {
+          return {
+            isScrolled: false,
+            isFooterVisible: false,
+            showSuccessAlert: false,
+            featuredRecipes: [
+              {
+                id: 1,
+                title: "Vibrant Summer Salad",
+                description: "A refreshing mix of greens, berries, and nuts.",
+                image:
+                  "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=2080",
+                tag: "Chef's Pick",
+                tagColor: "bg-green-500",
+                gridClass: "bento-item-1",
+              },
+              {
+                id: 2,
+                title: "Quick Pizza Night",
+                description: null,
+                image:
+                  "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?q=80&w=1981",
+                tag: null,
+                tagColor: null,
+                gridClass: "bento-item-2",
+              },
+              {
+                id: 3,
+                title: "Creamy Garlic Pasta",
+                description: "A decadent and easy weeknight dinner.",
+                image:
+                  "https://plus.unsplash.com/premium_photo-1726862844513-26b69cf51a78?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+                tag: "30-Min Meal",
+                tagColor: "bg-blue-500",
+                gridClass: "bento-item-3",
+              },
+              {
+                id: 4,
+                title: "Decadent Desserts",
+                description: null,
+                image:
+                  "https://images.unsplash.com/photo-1588195538326-c5b1e9f80a1b?q=80&w=1950",
+                tag: null,
+                tagColor: null,
+                gridClass: "bento-item-4",
+              },
+              {
+                id: 5,
+                title: "Healthy Breakfast Ideas",
+                description: "Start your day right.",
+                image:
+                  "https://images.unsplash.com/photo-1493770348161-369560ae357d?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+                tag: null,
+                tagColor: null,
+                gridClass: "bento-item-5",
+              },
+              {
+                id: 6,
+                title: "Taco Tuesday",
+                description: null,
+                image:
+                  "https://plus.unsplash.com/premium_photo-1681406995009-36bf99ce02ad?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+                tag: null,
+                tagColor: null,
+                gridClass: "bento-item-6",
+              },
+              {
+                id: 7,
+                title: "Morning Smoothies",
+                description: null,
+                image:
+                  "https://images.unsplash.com/photo-1622597467836-f3285f2131b8?q=80&w=1632&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+                tag: null,
+                tagColor: null,
+                gridClass: "bento-item-7",
+              },
+            ],
+            communityRecipes: [
+              {
+                id: 1,
+                user: {
+                  name: "BellaCooks",
+                  avatar: "https://placehold.co/32x32/c7d2fe/3f3f46?text=B",
+                },
+                image:
+                  "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?q=80&w=2070",
+                title: "Healthy Quinoa Bowl",
+                caption: "My favorite for a healthy and delicious lunch!",
+                liked: false,
+                saved: false,
+                cookTime: "25 mins",
+                isVeg: true,
+                ingredients: ["Quinoa", "Avocado", "Tomato"],
+              },
+              {
+                id: 2,
+                user: {
+                  name: "TomGrills",
+                  avatar: "https://placehold.co/32x32/fecaca/7f1d1d?text=T",
+                },
+                image:
+                  "https://images.unsplash.com/photo-1600891964092-4316c288032e?q=80&w=2070",
+                title: "Garlic Rosemary Steak",
+                caption: "Perfect steak every time. The secret is in the sear.",
+                liked: true,
+                saved: false,
+                cookTime: "20 mins",
+                isVeg: false,
+                ingredients: ["Steak", "Rosemary"],
+              },
+              {
+                id: 3,
+                user: {
+                  name: "PastaQueen",
+                  avatar: "https://placehold.co/32x32/a7f3d0/042f2e?text=P",
+                },
+                image:
+                  "https://images.unsplash.com/photo-1598866594240-a3b5a956246a?q=80&w=1887",
+                title: "Classic Basil Pesto Pasta",
+                caption: "Homemade pesto is a game changer. So fresh!",
+                liked: false,
+                saved: true,
+                cookTime: "30 mins",
+                isVeg: true,
+                ingredients: ["Basil", "Pasta"],
+              },
+              {
+                id: 4,
+                user: {
+                  name: "BakingBen",
+                  avatar: "https://placehold.co/32x32/fed7aa/854a0e?text=B",
+                },
+                image:
+                  "https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?q=80&w=1887",
+                title: "Strawberry Shortcake Cupcakes",
+                caption: "Weekend project: Strawberry shortcake cupcakes!",
+                liked: false,
+                saved: false,
+                cookTime: "1 hr 15 mins",
+                isVeg: true,
+                ingredients: ["Flour", "Strawberry"],
+              },
+            ],
+          };
+        },
+        mounted() {
+          window.addEventListener("scroll", this.handleScroll);
+          // show success pill if a recipe was just posted
+          try {
+            if (sessionStorage.getItem("recipePosted") === "true") {
+              this.showSuccessAlert = true;
+              sessionStorage.removeItem("recipePosted");
+              setTimeout(() => {
+                this.showSuccessAlert = false;
+              }, 3000);
+            }
+          } catch (e) {}
+          // fetch live recipes from API (use helper if available, otherwise fetch directly)
+          const API_BASE = window.AUTH_API_BASE || "http://localhost:4000";
+          const applyList = (list) => {
+            try {
+              list = list || [];
+              // sort by createdAt descending (newest first)
+              list.sort(
+                (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+              );
+              // Get logged-in user id from localStorage (set by backend on login)
+              const userId = localStorage.getItem("gg_userid");
+              this.communityRecipes = list.map((r) => {
+                let liked = false;
+                if (Array.isArray(r.likedBy) && userId) {
+                  liked = r.likedBy.includes(userId);
+                } else if (typeof r.liked === "boolean") {
+                  liked = r.liked;
+                }
+                return {
+                  ...r,
+                  liked,
+                  saved: !!r.saved,
+                  likes: r.likes || 0,
+                  user: {
+                    name: r.user?.username || r.user?.name || "User",
+                    avatar:
+                      r.user?.avatarURL ||
+                      this.avatarFor(r.user?.username || r.user?.name, 32),
+                  },
+                };
+              });
+            } catch (e) {
+              /* ignore sort errors */
+            }
+          };
+
+          if (
+            window.recipesClient &&
+            typeof window.recipesClient.fetchRecipes === "function"
+          ) {
+            window.recipesClient
+              .fetchRecipes()
+              .then(applyList)
+              .catch(() => {
+                // fallback to direct fetch
+                fetch(`${API_BASE}/api/recipes`)
+                  .then(async (res) => {
+                    if (!res.ok) return [];
+                    return await res.json();
+                  })
+                  .then(applyList)
+                  .catch(() => {});
+              });
+          } else {
+            fetch(`${API_BASE}/api/recipes`)
+              .then(async (res) => {
+                if (!res.ok) return [];
+                return await res.json();
+              })
+              .then(applyList)
+              .catch(() => {});
+          }
+        },
+        beforeUnmount() {
+          window.removeEventListener("scroll", this.handleScroll);
+        },
+        methods: {
+          openRecipe(recipe) {
+            const id = recipe._id || recipe.id;
+            if (!id) return;
+            window.location.href = `recipe-view.html?id=${id}`;
+          },
+          async toggleLike(recipe) {
+            try {
+              const action = recipe.liked ? "unlike" : "like";
+              const res = await window.recipesClient.likeRecipe(
+                recipe._id || recipe.id,
+                action
+              );
+              // Expect backend to return { liked, likes }
+              if (typeof res === "object" && res !== null) {
+                recipe.liked = !!res.liked;
+                recipe.likes = res.likes || 0;
+              } else {
+                // fallback: toggle locally if backend only returns likes
+                recipe.liked = !recipe.liked;
+                recipe.likes = res;
+              }
+            } catch (e) {}
+          },
+          async toggleSave(recipe) {
+            try {
+              const action = recipe.saved ? "unsave" : "save";
+              await window.recipesClient.saveRecipe(
+                recipe._id || recipe.id,
+                action
+              );
+              recipe.saved = !recipe.saved;
+            } catch (e) {}
+          },
+          handleScroll() {
+            this.isScrolled = window.scrollY > 20;
+
+            // Check for footer visibility
+            const footer = this.$refs.pageFooter;
+            if (footer) {
+              const footerRect = footer.getBoundingClientRect();
+              // Check if the top of the footer is above the bottom of the viewport
+              this.isFooterVisible = footerRect.top < window.innerHeight;
+            }
+          },
+          avatarFor(name, size = 32) {
+            const letter = (name || "U").trim().charAt(0).toUpperCase();
+            return `https://placehold.co/${size}x${size}/c7d2fe/3f3f46?text=${encodeURIComponent(
+              letter
+            )}`;
+          },
+          resolveImage(src) {
+            if (!src) return "";
+            if (src.startsWith("http://") || src.startsWith("https://"))
+              return src;
+            return (window.AUTH_API_BASE || "http://localhost:4000") + src;
+          },
+        },
+      }).mount("#app");
+    </script>
+    <script src="../Assets/js/avatar-menu.js"></script>
+    <script src="../Assets/js/recipes.js"></script>
+    <script>
+      // Post modal wiring
+      document.addEventListener("DOMContentLoaded", () => {
+        const postBtn = document.getElementById("post-btn");
+
+        postBtn &&
+          postBtn.addEventListener("click", (e) => {
+            const token = localStorage.getItem("gg_token");
+            const isGuest = localStorage.getItem("isGuest") === "true";
+            if (!token || isGuest) {
+              // guest modal handled by auth-guard; toggle guest modal if present
+              const guest = document.getElementById("guest-modal");
+              if (guest) guest.classList.remove("hidden");
+              return;
+            }
+            // Navigate to post-recipe-empty.html instead of showing modal
+            window.location.href = "post-recipe-empty.html";
+          });
+      });
+    </script>
+  </body>
+</html>

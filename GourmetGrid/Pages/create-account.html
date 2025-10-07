@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account - Gourmet Grid</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>body{font-family:'Inter',sans-serif;background-color:#f8f7f4}</style>
+</head>
+<body>
+    <div id="app" class="min-h-screen flex items-center justify-center p-4">
+        <div class="w-full max-w-md p-8 space-y-6 bg-white rounded-2xl shadow">
+            <h2 class="text-2xl font-bold">Create your account</h2>
+            <form id="signup-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm">Email</label>
+                    <input id="email" type="email" required class="w-full px-3 py-2 border rounded">
+                </div>
+                <div>
+                    <label class="block text-sm">Username</label>
+                    <input id="username" type="text" required class="w-full px-3 py-2 border rounded">
+                </div>
+                <div>
+                    <label class="block text-sm">Password</label>
+                    <input id="password" type="password" required class="w-full px-3 py-2 border rounded">
+                    <p class="text-xs text-gray-500 mt-1">Password must be at least 8 characters.</p>
+                </div>
+                <div>
+                    <button type="submit" class="w-full py-2 bg-orange-500 text-white rounded">Create account</button>
+                </div>
+            </form>
+
+            <div id="otp-area" class="hidden space-y-3">
+                <p class="text-sm">Enter the OTP sent to your email</p>
+                <input id="otp" type="text" class="w-full px-3 py-2 border rounded" />
+                <button id="verify-otp" class="w-full py-2 bg-green-600 text-white rounded">Verify OTP</button>
+            </div>
+
+            <p class="text-sm">Already have an account? <a href="sign-in.html" class="text-orange-600">Sign in</a></p>
+        </div>
+    </div>
+    <script src="../Assets/js/auth.js"></script>
+    <script>
+        const { createApp } = Vue
+        createApp({}).mount('#app')
+        document.addEventListener('DOMContentLoaded', ()=>{
+            const form = document.getElementById('signup-form')
+            const otpArea = document.getElementById('otp-area')
+            form.addEventListener('submit', async (e)=>{
+                e.preventDefault()
+                const email = document.getElementById('email').value.trim()
+                const username = document.getElementById('username').value.trim()
+                const password = document.getElementById('password').value
+                if(password.length < 8) return alert('Password must be at least 8 characters')
+                try{
+                    await authClient.signup({ email, password, username })
+                    alert('OTP sent to email. Enter it to verify.')
+                    otpArea.classList.remove('hidden')
+                }catch(err){ alert(err.message || 'Signup failed') }
+            })
+
+            document.getElementById('verify-otp').addEventListener('click', async ()=>{
+                const email = document.getElementById('email').value.trim()
+                const otp = document.getElementById('otp').value.trim()
+                try{
+                    await authClient.verifyOtp({ email, otp, purpose: 'signup' })
+                    alert('Account created. You can sign in now.')
+                    window.location.href = 'sign-in.html'
+                }catch(err){ alert(err.message || 'OTP verification failed') }
+            })
+        })
+    </script>
+</body>
+</html>

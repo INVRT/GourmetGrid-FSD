@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gourmet Grid - Meal Planning</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: #f8f7f4;
+      }
+      
+      /* Custom markdown styling */
+      .markdown-content {
+        line-height: 1.6;
+      }
+      
+      .markdown-content h1 {
+        font-size: 1.875rem;
+        font-weight: 700;
+        margin-bottom: 1rem;
+        color: #1f2937;
+        border-bottom: 2px solid #f97316;
+        padding-bottom: 0.5rem;
+      }
+      
+      .markdown-content h2 {
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin: 1.5rem 0 1rem 0;
+        color: #374151;
+        border-left: 4px solid #f97316;
+        padding-left: 1rem;
+      }
+      
+      .markdown-content h3 {
+        font-size: 1.25rem;
+        font-weight: 600;
+        margin: 1.25rem 0 0.75rem 0;
+        color: #4b5563;
+      }
+      
+      .markdown-content ul {
+        margin: 1rem 0;
+        padding-left: 1.5rem;
+      }
+      
+      .markdown-content li {
+        margin-bottom: 0.5rem;
+        position: relative;
+      }
+      
+      .markdown-content li::marker {
+        color: #f97316;
+      }
+      
+      .markdown-content ol {
+        margin: 1rem 0;
+        padding-left: 1.5rem;
+      }
+      
+      .markdown-content p {
+        margin-bottom: 1rem;
+        color: #374151;
+      }
+      
+      .markdown-content strong {
+        font-weight: 600;
+        color: #1f2937;
+      }
+      
+      .markdown-content em {
+        font-style: italic;
+        color: #6b7280;
+      }
+      
+      .markdown-content blockquote {
+        border-left: 4px solid #d1d5db;
+        padding-left: 1rem;
+        margin: 1rem 0;
+        font-style: italic;
+        color: #6b7280;
+        background-color: #f9fafb;
+        border-radius: 0.375rem;
+        padding: 1rem;
+      }
+      
+      .markdown-content code {
+        background-color: #f3f4f6;
+        padding: 0.125rem 0.25rem;
+        border-radius: 0.25rem;
+        font-family: 'Courier New', monospace;
+        font-size: 0.875rem;
+        color: #dc2626;
+      }
+      
+      .markdown-content pre {
+        background-color: #1f2937;
+        color: #f9fafb;
+        padding: 1rem;
+        border-radius: 0.5rem;
+        overflow-x: auto;
+        margin: 1rem 0;
+      }
+      
+      .markdown-content table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 1rem 0;
+      }
+      
+      .markdown-content th,
+      .markdown-content td {
+        border: 1px solid #d1d5db;
+        padding: 0.75rem;
+        text-align: left;
+      }
+      
+      .markdown-content th {
+        background-color: #f9fafb;
+        font-weight: 600;
+        color: #374151;
+      }
+      
+      .markdown-content hr {
+        border: none;
+        border-top: 2px solid #e5e7eb;
+        margin: 2rem 0;
+      }
+    </style>
+  </head>
+  <body class="text-gray-800">
+    <div id="app">
+      <!-- Header -->
+      <header class="sticky top-0 z-10 bg-white/80 backdrop-blur-md shadow-sm">
+        <nav class="container mx-auto px-6 grid grid-cols-3 items-center py-4">
+          <!-- Left: Logo -->
+          <div class="justify-self-start">
+            <div class="text-2xl font-bold text-orange-600">
+              GourmetGrid
+            </div>
+          </div>
+
+          <!-- Center: Navigation Buttons -->
+          <div class="justify-self-center flex items-center space-x-2 md:space-x-4">
+            <a
+              href="home.html"
+              class="px-4 py-2 text-gray-600 hover:text-orange-500 rounded-full font-semibold transition-colors"
+              >Home</a
+            >
+            <a
+              href="cook-mode-1.html"
+              class="px-4 py-2 text-gray-600 hover:text-orange-500 rounded-full font-semibold transition-colors"
+              >Cook</a
+            >
+            <a
+              href="#"
+              class="px-4 py-2 text-white bg-orange-500 rounded-full font-semibold shadow-md hover:bg-orange-600 transition-colors"
+              >Plan</a
+            >
+          </div>
+
+          <!-- Right: User Avatar -->
+          <div class="justify-self-end">
+            <div class="gg-avatar-wrap relative inline-block">
+              <img
+                src="https://placehold.co/40x40/orange/white?text=I"
+                alt="User Avatar"
+                class="gg-avatar w-10 h-10 rounded-full cursor-pointer"
+              />
+              <div
+                class="gg-avatar-menu hidden absolute right-0 mt-2 w-44 bg-white rounded-lg shadow-lg py-2 text-sm z-50"
+              >
+                <div class="px-4 py-2 border-b">
+                  <div class="gg-username font-semibold">User</div>
+                </div>
+                <a href="#" class="gg-account block px-4 py-2 hover:bg-gray-100"
+                  >Account</a
+                >
+                <button
+                  class="gg-signout w-full text-left px-4 py-2 hover:bg-gray-100"
+                >
+                  Sign out
+                </button>
+              </div>
+            </div>
+          </div>
+        </nav>
+      </header>
+
+      <!-- Main Content -->
+      <main class="container mx-auto p-6 lg:p-8 min-h-screen flex flex-col justify-center">
+        <div class="max-w-2xl mx-auto w-full">
+          <h1 class="text-4xl font-bold text-center mb-4 text-gray-800">Meal Planning</h1>
+          <p class="text-center text-gray-600 mb-8">Tell us about your meal planning preferences and dietary requirements</p>
+          
+          <div class="bg-white rounded-2xl shadow-lg p-8">
+            <textarea
+              v-model="mealPlanPreferences"
+              placeholder="Share your meal planning preferences here...&#10;&#10;For example:&#10;• Dietary restrictions (vegetarian, gluten-free, etc.)&#10;• Favorite cuisines&#10;• Number of meals per day&#10;• Budget considerations&#10;• Cooking time preferences&#10;• Family size&#10;• Any specific health goals"
+              class="w-full h-64 p-4 border border-gray-300 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent placeholder-gray-400"
+            ></textarea>
+            
+            <div class="flex gap-4 mt-6">
+              <button
+                @click="planMeal"
+                :disabled="isGenerating"
+                class="flex-1 bg-orange-500 text-white py-3 px-6 rounded-lg font-semibold hover:bg-orange-600 transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <span v-if="isGenerating">Generating Plan...</span>
+                <span v-else>Plan a Meal</span>
+              </button>
+              <button
+                @click="clearInput"
+                class="px-6 py-3 border border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-50 transition-colors focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2"
+              >
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <!-- Generated Plan Display -->
+          <div v-if="generatedPlan" class="bg-white rounded-2xl shadow-lg p-8 mt-8">
+            <h2 class="text-2xl font-bold mb-4 text-gray-800">Your Meal Plan</h2>
+            <div class="markdown-content mb-6" v-html="renderMarkdown(generatedPlan)"></div>
+            <div class="flex gap-4">
+              <button
+                @click="saveMealPlan"
+                :disabled="isSaving"
+                class="bg-green-500 text-white py-2 px-6 rounded-lg font-semibold hover:bg-green-600 transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 disabled:opacity-50"
+              >
+                <span v-if="isSaving">Saving...</span>
+                <span v-else>Save This Plan</span>
+              </button>
+              <button
+                @click="generateAnother"
+                class="bg-blue-500 text-white py-2 px-6 rounded-lg font-semibold hover:bg-blue-600 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+              >
+                Generate Another
+              </button>
+              <button
+                @click="discardPlan"
+                class="border border-gray-300 text-gray-700 py-2 px-6 rounded-lg font-semibold hover:bg-gray-50 transition-colors focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2"
+              >
+                Discard
+              </button>
+            </div>
+          </div>
+
+          <!-- Saved Plans Section -->
+          <div v-if="savedPlans.length > 0" class="mt-12">
+            <h2 class="text-3xl font-bold mb-6 text-gray-800">Saved Meal Plans</h2>
+            <div class="grid gap-4">
+              <div 
+                v-for="plan in savedPlans" 
+                :key="plan.id"
+                class="bg-white rounded-2xl shadow-lg overflow-hidden"
+              >
+                <!-- Compact Header -->
+                <div 
+                  class="p-4 cursor-pointer hover:bg-gray-50 transition-colors"
+                  @click="togglePlanExpansion(plan.id)"
+                >
+                  <div class="flex justify-between items-center">
+                    <div class="flex-1">
+                      <h3 class="text-lg font-semibold text-gray-800 mb-1">
+                        Plan from {{ formatDate(plan.createdAt) }}
+                      </h3>
+                      <p class="text-sm text-gray-600 truncate">
+                        <strong>Based on:</strong> {{ plan.preferences }}
+                      </p>
+                    </div>
+                    <div class="flex items-center gap-2 ml-4">
+                      <!-- Copy Button -->
+                      <button
+                        @click.stop="copyPlanContent(plan)"
+                        class="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                        title="Copy plan content"
+                      >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                        </svg>
+                      </button>
+                      <!-- Delete Button -->
+                      <button
+                        @click.stop="deletePlan(plan.id)"
+                        class="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                        title="Delete plan"
+                      >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                        </svg>
+                      </button>
+                      <!-- Expand/Collapse Icon -->
+                      <svg 
+                        class="w-5 h-5 text-gray-400 transition-transform duration-200"
+                        :class="{ 'rotate-180': isPlanExpanded(plan.id) }"
+                        fill="none" 
+                        stroke="currentColor" 
+                        viewBox="0 0 24 24"
+                      >
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Expanded Content -->
+                <div 
+                  v-if="isPlanExpanded(plan.id)"
+                  class="px-4 pb-4 border-t border-gray-100"
+                >
+                  <div class="pt-4">
+                    <div class="flex justify-between items-center mb-3">
+                      <h4 class="font-medium text-gray-800">Full Meal Plan:</h4>
+                      <button
+                        @click="copyPlanContent(plan)"
+                        class="px-3 py-1 text-sm bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors flex items-center gap-1"
+                      >
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                        </svg>
+                        Copy
+                      </button>
+                    </div>
+                    <div class="markdown-content bg-gray-50 p-4 rounded-lg" v-html="renderMarkdown(plan.content)"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- Footer -->
+      <footer class="bg-gray-800 text-white mt-16">
+        <div class="container mx-auto px-6 py-8">
+          <div class="text-center">
+            <h3 class="text-xl font-bold text-orange-500 mb-2">GourmetGrid</h3>
+            <p class="text-gray-400 text-sm">
+              &copy; 2025 GourmetGrid. All rights reserved.
+            </p>
+          </div>
+        </div>
+      </footer>
+      
+      <script src="../Assets/js/auth-guard.js"></script>
+    </div>
+
+    <script>
+      const { createApp } = Vue;
+
+      window.vueApp = createApp({
+        data() {
+          return {
+            mealPlanPreferences: '',
+            generatedPlan: null,
+            isGenerating: false,
+            isSaving: false,
+            savedPlans: [],
+            expandedPlans: new Set(),
+            API_BASE: window.AUTH_API_BASE || 'http://localhost:4000'
+          };
+        },
+        mounted() {
+          // Load saved preferences from localStorage
+          const saved = localStorage.getItem('gg_meal_plan_preferences');
+          if (saved) {
+            this.mealPlanPreferences = saved;
+          }
+          
+          // Load saved plans from server
+          this.loadSavedPlans();
+        },
+        methods: {
+          async planMeal() {
+            if (!this.mealPlanPreferences.trim()) {
+              alert('Please enter your meal planning preferences before generating a plan.');
+              return;
+            }
+            
+            this.isGenerating = true;
+            this.generatedPlan = null;
+            
+            try {
+              const response = await fetch(`${this.API_BASE}/api/genai/plan`, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': `Bearer ${localStorage.getItem('gg_token')}`
+                },
+                body: JSON.stringify({
+                  preferences: this.mealPlanPreferences.trim(),
+                  prompt: '' // Empty for now as requested
+                })
+              });
+              
+              if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+              }
+              
+              const data = await response.json();
+              
+              if (data.error) {
+                throw new Error(data.error);
+              }
+              
+              this.generatedPlan = data.text || data.plan || 'No plan generated';
+              
+              // Save preferences to localStorage for future use
+              localStorage.setItem('gg_meal_plan_preferences', this.mealPlanPreferences);
+              
+            } catch (error) {
+              console.error('Error generating meal plan:', error);
+              alert('Failed to generate meal plan. Please try again.');
+            } finally {
+              this.isGenerating = false;
+            }
+          },
+          
+          async saveMealPlan() {
+            if (!this.generatedPlan) return;
+            
+            this.isSaving = true;
+            
+            try {
+              const response = await fetch(`${this.API_BASE}/api/meal-plans`, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': `Bearer ${localStorage.getItem('gg_token')}`
+                },
+                body: JSON.stringify({
+                  preferences: this.mealPlanPreferences,
+                  content: this.generatedPlan
+                })
+              });
+              
+              if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+              }
+              
+              const savedPlan = await response.json();
+              this.savedPlans.unshift(savedPlan);
+              
+              alert('Meal plan saved successfully!');
+              this.generatedPlan = null; // Clear the generated plan
+              
+            } catch (error) {
+              console.error('Error saving meal plan:', error);
+              alert('Failed to save meal plan. Please try again.');
+            } finally {
+              this.isSaving = false;
+            }
+          },
+          
+          async loadSavedPlans() {
+            try {
+              const response = await fetch(`${this.API_BASE}/api/meal-plans`, {
+                headers: {
+                  'Authorization': `Bearer ${localStorage.getItem('gg_token')}`
+                }
+              });
+              
+              if (response.ok) {
+                this.savedPlans = await response.json();
+              }
+            } catch (error) {
+              console.error('Error loading saved plans:', error);
+            }
+          },
+          
+          async deletePlan(planId) {
+            if (!confirm('Are you sure you want to delete this meal plan?')) {
+              return;
+            }
+            
+            try {
+              const response = await fetch(`${this.API_BASE}/api/meal-plans/${planId}`, {
+                method: 'DELETE',
+                headers: {
+                  'Authorization': `Bearer ${localStorage.getItem('gg_token')}`
+                }
+              });
+              
+              if (response.ok) {
+                this.savedPlans = this.savedPlans.filter(plan => plan.id !== planId);
+              } else {
+                throw new Error('Failed to delete plan');
+              }
+            } catch (error) {
+              console.error('Error deleting plan:', error);
+              alert('Failed to delete meal plan. Please try again.');
+            }
+          },
+          
+          generateAnother() {
+            this.generatedPlan = null;
+            this.planMeal();
+          },
+          
+          discardPlan() {
+            this.generatedPlan = null;
+          },
+          
+          clearInput() {
+            if (this.mealPlanPreferences && !confirm('Are you sure you want to clear your input?')) {
+              return;
+            }
+            
+            this.mealPlanPreferences = '';
+            localStorage.removeItem('gg_meal_plan_preferences');
+          },
+          
+          formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString() + ' at ' + date.toLocaleTimeString();
+          },
+          
+          renderMarkdown(text) {
+            if (!text) return '';
+            
+            // Configure marked options for better rendering
+            marked.setOptions({
+              breaks: true,
+              gfm: true,
+              headerIds: false,
+              mangle: false
+            });
+            
+            return marked.parse(text);
+          },
+          
+          togglePlanExpansion(planId) {
+            if (this.expandedPlans.has(planId)) {
+              this.expandedPlans.delete(planId);
+            } else {
+              this.expandedPlans.add(planId);
+            }
+          },
+          
+          isPlanExpanded(planId) {
+            return this.expandedPlans.has(planId);
+          },
+          
+          async copyPlanContent(plan) {
+            try {
+              // Create a comprehensive text to copy including preferences and content
+              const textToCopy = `MEAL PLAN - ${new Date(plan.createdAt).toLocaleDateString()}
+
+BASED ON PREFERENCES:
+${plan.preferences}
+
+MEAL PLAN:
+${plan.content}`;
+
+              await navigator.clipboard.writeText(textToCopy);
+              
+              // Show success feedback
+              this.showCopySuccess();
+              
+            } catch (error) {
+              console.error('Failed to copy:', error);
+              
+              // Fallback method for older browsers
+              try {
+                const textArea = document.createElement('textarea');
+                textArea.value = textToCopy;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                
+                this.showCopySuccess();
+              } catch (fallbackError) {
+                alert('Failed to copy to clipboard. Please copy manually.');
+              }
+            }
+          },
+          
+          showCopySuccess() {
+            // Create and show a temporary success message
+            const successMsg = document.createElement('div');
+            successMsg.innerHTML = `
+              <div class="fixed top-4 right-4 z-50 bg-green-500 text-white px-4 py-2 rounded-lg shadow-lg flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                </svg>
+                <span>Copied to clipboard!</span>
+              </div>
+            `;
+            document.body.appendChild(successMsg);
+            
+            // Remove the message after 3 seconds
+            setTimeout(() => {
+              document.body.removeChild(successMsg);
+            }, 3000);
+          }
+        },
+      }).mount("#app");
+    </script>
+    <script src="../Assets/js/avatar-menu.js"></script>
+  </body>
+</html>

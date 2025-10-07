@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gourmet Grid - Prepare to Cook</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0" rel="stylesheet" />
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: #f8f7f4;
+      }
+      /* Custom scrollbar for webkit browsers */
+      .custom-scrollbar::-webkit-scrollbar {
+        width: 8px;
+      }
+      .custom-scrollbar::-webkit-scrollbar-track {
+        background: #fb923c; /* orange-400 */
+      }
+      .custom-scrollbar::-webkit-scrollbar-thumb {
+        background: #fed7aa; /* orange-200 */
+        border-radius: 10px;
+      }
+      .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+        background: #ffedd5; /* orange-100 */
+      }
+      .custom-scrollbar-gray::-webkit-scrollbar {
+        width: 8px;
+      }
+      .custom-scrollbar-gray::-webkit-scrollbar-track {
+        background: #e5e7eb; /* gray-200 */
+      }
+      .custom-scrollbar-gray::-webkit-scrollbar-thumb {
+        background: #d1d5db; /* gray-300 */
+        border-radius: 10px;
+      }
+      .custom-scrollbar-gray::-webkit-scrollbar-thumb:hover {
+        background: #9ca3af; /* gray-400 */
+      }
+      .material-symbols-rounded {
+        font-variation-settings:
+        'FILL' 1,
+        'wght' 600,
+        'GRAD' 0,
+        'opsz' 24
+      }
+  /* Transitions for step animations */
+      .slide-up-enter-active, .slide-up-leave-active,
+      .slide-down-enter-active, .slide-down-leave-active {
+        transition: transform 350ms cubic-bezier(.2,.9,.2,1), opacity 250ms ease;
+      }
+      .slide-up-enter-from { transform: translateY(18px); opacity: 0; }
+      .slide-up-leave-to { transform: translateY(-12px); opacity: 0; }
+      .slide-down-enter-from { transform: translateY(-18px); opacity: 0; }
+      .slide-down-leave-to { transform: translateY(12px); opacity: 0; }
+
+      .fade-enter-active, .fade-leave-active { transition: opacity 220ms ease; }
+      .fade-enter-from, .fade-leave-to { opacity: 0; }
+      /* Flash effect when a step completes */
+      .flash-step {
+        animation: gg-flash 560ms ease-out;
+      }
+      @keyframes gg-flash {
+        0% { filter: brightness(1); box-shadow: 0 0 0 rgba(255,255,255,0); }
+        25% { filter: brightness(1.12); box-shadow: 0 8px 24px rgba(255,255,255,0.12); }
+        100% { filter: brightness(1); box-shadow: none; }
+      }
+    </style>
+  </head>
+  <body class="text-gray-800">
+    <div id="app" class="flex flex-col h-screen">
+      <!-- Header (Permanently Compressed) -->
+      <header :class="['flex-shrink-0', isScrolled ? 'shadow-sm' : '']">
+        <nav
+          :class="['container mx-auto px-6 grid grid-cols-3 items-center transition-all duration-300 ease-in-out', isScrolled ? 'py-2 bg-white/90 backdrop-blur-lg rounded-full shadow-lg' : 'py-4']"
+        >
+          <!-- Left: Logo -->
+          <div class="justify-self-start">
+            <a href="home.html" class="flex items-center gap-3" aria-label="GourmetGrid Home">
+              <!-- simple inline SVG logo: circle + GG monogram -->
+              <svg width="40" height="40" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="false">
+                <circle cx="24" cy="24" r="22" fill="#fb923c" />
+                <text x="50%" y="54%" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="16" fill="white">GG</text>
+              </svg>
+              <span class="hidden md:inline-block text-lg font-semibold text-gray-700">GourmetGrid</span>
+            </a>
+          </div>
+
+          <!-- Center: Navigation Buttons -->
+          <div class="justify-self-center flex items-center space-x-2 md:space-x-4">
+            <a
+              href="home.html"
+              class="px-4 py-2 text-gray-600 hover:text-orange-500 rounded-full font-semibold transition-colors"
+              >Home</a
+            >
+            <a
+              href="cook-mode-1.html"
+              class="px-4 py-2 text-gray-600 hover:text-orange-500 rounded-full font-semibold transition-colors"
+              >Cook</a
+            >
+            <a
+              href="plan.html"
+              class="px-4 py-2 text-gray-600 hover:text-orange-500 rounded-full font-semibold transition-colors"
+              >Plan</a
+            >
+          </div>
+
+          <!-- Right: User Avatar -->
+          <div class="justify-self-end">
+            <div class="gg-avatar-wrap relative inline-block">
+              <img
+                :src="user.avatarURL || avatarFor(user.username,40)"
+                alt="User Avatar"
+                class="w-10 h-10 rounded-full cursor-pointer"
+              />
+            </div>
+          </div>
+        </nav>
+      </header>
+
+      <!-- Main Content -->
+      <main class="flex-grow p-4 sm:p-6 lg:p-8 pb-8 sm:pb-10 lg:pb-12 min-h-0">
+        <!-- Main Orange Box -->
+        <div
+          :class="['bg-orange-500 w-full h-full rounded-[2.5rem] shadow-2xl p-8 md:p-12 grid grid-cols-1 md:grid-cols-10 gap-8 min-h-0', flashStep ? 'flash-step' : '']"
+        >
+          <!-- Left Section (70%) -->
+          <div
+            class="md:col-span-7 flex flex-col justify-between items-start text-white overflow-hidden min-h-0"
+          >
+            <!-- Scrollable Content Area -->
+            <div
+              class="flex-grow overflow-y-auto custom-scrollbar pr-4 min-h-0 mb-6"
+            >
+              <h1
+                class="text-5xl md:text-7xl leading-tight font-extrabold mb-6"
+              >
+                {{ step1Title }}
+              </h1>
+              <!-- Instruction block below the title (instruction body only) -->
+              <transition :name="stepTransition">
+                <div class="mb-6 bg-white/10 p-4 rounded-lg" :key="currentStepIndex">
+                  <div class="prose prose-invert text-lg leading-relaxed" v-html="step1Instruction"></div>
+                </div>
+              </transition>
+              <!-- Step 1 description and quick info -->
+
+              <div class="mb-6">
+                <div class="text-2xl font-semibold mb-2 text-white">Ingredients</div>
+                <div class="flex flex-wrap gap-3">
+                  <span v-for="(ing, idx) in step1Ingredients" :key="`s1-ing-${idx}`" class="bg-white/10 text-white font-medium px-4 py-2 rounded-lg text-md">{{ ing }}</span>
+                </div>
+              </div>
+
+              <!-- Utensils (second) -->
+              <h2 class="text-2xl font-semibold mb-2">Utensils</h2>
+              <div class="flex flex-wrap gap-3 mb-6">
+                <span
+                  v-for="utensil in step1Utensils"
+                  :key="utensil"
+                  class="bg-white/10 text-white font-medium px-4 py-2 rounded-lg text-md"
+                  >{{ utensil }}</span
+                >
+              </div>
+            </div>
+
+            <!-- Step 2 (larger, no box, reduced opacity) -->
+            <transition :name="stepTransition" mode="out-in">
+              <div class="flex-shrink-0 mt-4 w-full" :key="'preview-'+currentStepIndex">
+                <div class="w-full text-white opacity-75 p-2">
+                <div class="flex items-start justify-between">
+                  <div>
+                    <div class="text-3xl font-bold">
+                      {{ generatedSteps && generatedSteps.length > currentStepIndex+1 ? (generatedSteps[currentStepIndex+1].title || ('Step ' + (generatedSteps[currentStepIndex+1].stepNumber || (currentStepIndex+2)))) : 'Next Step' }}
+                    </div>
+                  </div>
+                </transition>
+                  <div class="text-sm text-white/70">~{{ generatedSteps && generatedSteps.length > currentStepIndex+1 ? (generatedSteps[currentStepIndex+1].durationInMinutes || generatedSteps[currentStepIndex+1].duration || 0) : '—' }} min</div>
+                </div>
+
+                <div class="mt-3 flex flex-wrap gap-2 text-sm">
+                  <div class="text-sm text-white/80 w-full">Ingredients:</div>
+                  <template v-if="generatedSteps && generatedSteps.length > currentStepIndex+1 && generatedSteps[currentStepIndex+1].ingredientsForThisStep">
+                    <span
+                      v-for="(mini, idx) in generatedSteps[currentStepIndex+1].ingredientsForThisStep.slice(0,3)"
+                      :key="`s2-ing-${idx}`"
+                      class="inline-block px-2 py-1 rounded text-sm text-white/80 opacity-80"
+                    >{{ (mini.quantity ? mini.quantity + ' ' : '') + (mini.name || '') }}</span>
+                  </template>
+                </div>
+                <div class="mt-2 flex flex-wrap gap-2 text-sm">
+                  <div class="text-sm text-white/80 w-full">Utensils:</div>
+                  <template v-if="generatedSteps && generatedSteps.length > currentStepIndex+1 && generatedSteps[currentStepIndex+1].utensilsForThisStep">
+                    <span
+                      v-for="(u, idx) in generatedSteps[currentStepIndex+1].utensilsForThisStep.slice(0,3)"
+                      :key="`s2-ut-${idx}`"
+                      class="inline-block px-2 py-1 rounded text-sm text-white/80 opacity-80"
+                    >{{ u }}</span>
+                  </template>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Section (30%) -->
+          <aside class="md:col-span-3 bg-gray-100 rounded-3xl p-4 shadow-inner flex flex-col min-h-0">
+            <!-- Top pills placed at the very top -->
+            <div class="w-full flex items-center justify-center gap-3 mb-3">
+              <button @click="speakCurrentStep" class="bg-white text-gray-800 px-6 py-2 rounded-full font-semibold text-lg flex items-center gap-2">
+                <span class="material-symbols-rounded text-lg">play_arrow</span>
+                <span v-if="!isSpeaking">Voice Assist</span>
+                <span v-else>Speaking...</span>
+              </button>
+              <button @click="toggleMute" class="w-12 h-12 rounded-full bg-white flex items-center justify-center shadow-sm" :aria-pressed="isMuted" aria-label="mute">
+                <span class="material-symbols-rounded text-2xl">{{ isMuted ? 'volume_off' : 'volume_up' }}</span>
+              </button>
+            </div>
+            <!-- Split vertically: top 70% timer, bottom 30% controls -->
+            <div class="flex-1 flex flex-col">
+              <!-- Top: minimalistic timer (70%) -->
+              <div class="flex-1 flex items-center justify-center">
+                <div class="flex flex-col items-center justify-center">
+                  <!-- Larger timer circle -->
+                  <div class="relative w-64 h-64">
+                    <svg class="absolute inset-0 w-full h-full" viewBox="0 0 200 200">
+                      <defs></defs>
+                      <g transform="translate(100,100)">
+                        <circle r="90" fill="none" stroke="#fde68a" stroke-width="16"></circle>
+                        <circle r="90" fill="none" stroke="#fb923c" stroke-width="16"
+                          :stroke-dasharray="circleCircumference"
+                          :stroke-dashoffset="(1 - progress) * circleCircumference"
+                          stroke-linecap="round"
+                          transform="rotate(-90)"
+                        ></circle>
+                      </g>
+                    </svg>
+                    <div class="absolute inset-0 flex items-center justify-center">
+                      <div class="w-40 h-40 rounded-full bg-white flex items-center justify-center shadow-sm">
+                        <div class="text-5xl font-extrabold text-orange-500">{{ timerDisplay }}</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="mt-3 text-sm text-gray-600">Timer</div>
+                </div>
+              </div>
+
+              <!-- Bottom: controls (30%) -->
+              <div class="h-24 flex items-center justify-around mt-4">
+                <button @click="prevStepAction(true)" class="w-16 h-16 rounded-full bg-white/90 flex items-center justify-center shadow-md" aria-label="previous">
+                  <span class="material-symbols-rounded text-3xl">skip_previous</span>
+                </button>
+                <button @click="toggleTimer" class="w-20 h-20 rounded-full bg-white/90 flex items-center justify-center shadow-md" aria-label="play-pause">
+                  <span class="material-symbols-rounded text-4xl">{{ isTimerRunning ? 'pause' : 'play_arrow' }}</span>
+                </button>
+                <button @click="nextStep(true)" class="w-16 h-16 rounded-full bg-white/90 flex items-center justify-center shadow-md" aria-label="next">
+                  <span class="material-symbols-rounded text-3xl">skip_next</span>
+                </button>
+            </div>
+          </aside>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      const { createApp } = Vue;
+
+      createApp({
+        data() {
+          return {
+            isScrolled: false,
+            // Mock data for previewing Instructions Mode when no id is provided
+            recipe: {
+              title: "Mock Pancakes",
+              cookTime: 15,
+              difficulty: "Easy",
+              servings: 2,
+              steps: [
+                "Step 1: Mix flour, milk and eggs (flour, milk, eggs) (5 min)",
+                "Step 2: Heat a non-stick pan on medium (pan) (2 min)",
+                "Step 3: Pour batter and cook until golden (spatula, pan) (8 min)",
+              ],
+            },
+            utensils: ["Non-stick pan", "Spatula", "Mixing bowl"],
+            ingredients: [
+              "1 cup flour",
+              "1 cup milk",
+              "1 egg",
+              "2 tbsp sugar",
+              "Pinch of salt",
+            ],
+            // Step 1 mock details
+            step1Title: "Step 1: Mix the batter In a large bowl, whisk flour, milk, egg and sugar until smooth.",
+            step1Instruction: "Whisk together...",
+            step1Ingredients: ["1 cup flour", "1 cup milk", "1 egg", "2 tbsp sugar"],
+            step1Utensils: ["Mixing bowl", "Whisk"],
+            generatedSteps: [],
+            currentStepIndex: 0,
+            timerSeconds: 0,
+            timerDisplay: '00:00',
+            timerInterval: null,
+            isTimerRunning: false,
+            stepTransition: 'fade',
+            // audio & visual feedback
+            isMuted: false,
+            flashStep: false,
+            audioCtx: null,
+            bellGain: null,
+            // progress / speech
+            totalStepSeconds: 0,
+            progress: 1,
+            circleCircumference: 565.48,
+            isSpeaking: false,
+            ariaLiveMessage: '',
+             user: { username: "guest", avatarURL: "" },
+          };
+        },
+        mounted() {
+          window.addEventListener("scroll", this.handleScroll);
+          const params = new URLSearchParams(window.location.search);
+          const id = params.get("id");
+          const API_BASE = window.AUTH_API_BASE || "http://localhost:4000";
+          if (id) {
+            fetch(`${API_BASE}/api/recipes/${id}`)
+              .then(async (res) => {
+                if (!res.ok) return console.error("Failed to load recipe");
+                const data = await res.json();
+                this.recipe = data;
+                // populate page arrays
+                this.utensils = data.utensils || [];
+                this.ingredients = [];
+                if (data.ingredients && Array.isArray(data.ingredients)) {
+                  this.ingredients = data.ingredients
+                    .map((i) => {
+                      if (typeof i === "string") return i;
+                      if (i && i.quantity) return `${i.quantity} ${i.name}`;
+                      return i && i.name ? i.name : "";
+                    })
+                    .filter(Boolean);
+                }
+              })
+              .catch((err) => console.error(err));
+          }
+
+            // If a genai-instruct result was stored in sessionStorage, use it to populate steps
+            try {
+              const raw = sessionStorage.getItem('gg_instruct');
+              if (raw) {
+                const parsed = JSON.parse(raw);
+                const ds = parsed && parsed.detailedSteps ? parsed.detailedSteps : null;
+                if (ds && Array.isArray(ds) && ds.length) {
+                  // populate first step
+                  const first = ds[0];
+                  if (first.title) this.step1Title = first.title;
+                  if (Array.isArray(first.ingredients) && first.ingredients.length) this.step1Ingredients = first.ingredients.slice();
+                  if (Array.isArray(first.utensils) && first.utensils.length) this.step1Utensils = first.utensils.slice();
+                  // global lists
+                  if (Array.isArray(ds[0].allIngredients)) {
+                    this.ingredients = ds[0].allIngredients.slice();
+                  }
+                  if (Array.isArray(ds[0].allUtensils)) {
+                    this.utensils = ds[0].allUtensils.slice();
+                  }
+                  // attach steps for future navigation
+                  this.generatedSteps = ds;
+                  // load first step into UI
+                  this.loadStep(0);
+                }
+              }
+            } catch (e) {
+              // ignore parse errors
+            }
+
+            // navbar user
+          const token = localStorage.getItem("gg_token");
+          if (token) {
+            fetch((window.AUTH_API_BASE || API_BASE) + "/api/auth/me", {
+              headers: { Authorization: "Bearer " + token },
+            })
+              .then((res) => (res.ok ? res.json() : null))
+              .then((data) => {
+                if (data)
+                  this.user = {
+                    username: data.username,
+                    avatarURL: data.avatarURL,
+                  };
+              })
+              .catch(() => {});
+          }
+        },
+        beforeUnmount() {
+          window.removeEventListener("scroll", this.handleScroll);
+        },
+        methods: {
+          handleScroll() {
+            this.isScrolled = window.scrollY > 20;
+          },
+          loadStep(index) {
+            if (!this.generatedSteps || !this.generatedSteps.length) return;
+            if (index < 0) index = 0;
+            if (index >= this.generatedSteps.length) index = this.generatedSteps.length - 1;
+            this.currentStepIndex = index;
+            const s = this.generatedSteps[index];
+            this.step1Title = s.title || (`Step ${s.stepNumber || index+1}`);
+            this.step1Instruction = s.instruction || '';
+            // map ingredientsForThisStep array to display strings like '1 lb ground beef'
+            if (Array.isArray(s.ingredientsForThisStep)) {
+              this.step1Ingredients = s.ingredientsForThisStep.map(i => (i.quantity ? (i.quantity + ' ') : '') + (i.name || ''));
+            } else {
+              this.step1Ingredients = [];
+            }
+            if (Array.isArray(s.utensilsForThisStep)) {
+              this.step1Utensils = s.utensilsForThisStep.slice();
+            } else {
+              this.step1Utensils = [];
+            }
+            // set timer from durationInMinutes
+            const mins = parseInt(s.durationInMinutes || s.duration || 0, 10) || 0;
+            this.setTimerMinutes(mins);
+            this.totalStepSeconds = Math.max(0, Math.floor(mins) * 60);
+            this.progress = this.totalStepSeconds > 0 ? 1 : 0;
+            // auto-read the step shortly after it loads, unless muted
+            setTimeout(() => {
+              try {
+                if (!this.isMuted) this.speakCurrentStep(true);
+              } catch (e) { /* ignore */ }
+            }, 220);
+          },
+          setTimerMinutes(mins) {
+            this.stopTimer();
+            this.timerSeconds = Math.max(0, Math.floor(mins) * 60);
+            this.updateTimerDisplay();
+          },
+          updateTimerDisplay() {
+            const mm = String(Math.floor(this.timerSeconds / 60)).padStart(2,'0');
+            const ss = String(this.timerSeconds % 60).padStart(2,'0');
+            this.timerDisplay = `${mm}:${ss}`;
+          },
+          startTimer() {
+            // don't start if already running or no time
+            if (this.timerInterval) return;
+            if (!this.timerSeconds || this.timerSeconds <= 0) return;
+            this.isTimerRunning = true;
+            this.timerInterval = setInterval(() => {
+              if (this.timerSeconds > 0) {
+                this.timerSeconds -= 1;
+                this.updateTimerDisplay();
+                if (this.totalStepSeconds > 0) {
+                  this.progress = this.timerSeconds / this.totalStepSeconds;
+                }
+              } else {
+                // timer finished for current step
+                this.stopTimer();
+                // notify via sound/flash
+                this.notifyStepComplete();
+                // if there is a next step, advance to it and auto-start
+                if (this.generatedSteps && this.currentStepIndex < this.generatedSteps.length - 1) {
+                  this.nextStep(true);
+                } else {
+                  // final step finished - ensure timer shows 00:00 and remain stopped
+                  this.timerSeconds = 0;
+                  this.updateTimerDisplay();
+                  this.isTimerRunning = false;
+                  this.progress = 0;
+                }
+              }
+            }, 1000);
+          },
+          stopTimer() {
+            this.isTimerRunning = false;
+            if (this.timerInterval) {
+              clearInterval(this.timerInterval);
+              this.timerInterval = null;
+            }
+          },
+          toggleTimer() {
+            if (this.isTimerRunning) {
+              this.stopTimer();
+            } else {
+              // if no time left and there is a current step with duration, reset timer before starting
+              if ((!this.timerSeconds || this.timerSeconds <= 0) && this.generatedSteps && this.generatedSteps[this.currentStepIndex]) {
+                const s = this.generatedSteps[this.currentStepIndex];
+                const mins = parseInt(s.durationInMinutes || s.duration || 0, 10) || 0;
+                this.setTimerMinutes(mins);
+              }
+              this.startTimer();
+            }
+          },
+          prevStep() {
+            return this.prevStepAction(false);
+          },
+
+          // allow passing autoStart for prev
+          prevStepAction(autoStart = false) {
+            if (!this.generatedSteps || !this.generatedSteps.length) return;
+            const idx = Math.max(0, this.currentStepIndex - 1);
+            this.stepTransition = 'slide-down';
+            this.loadStep(idx);
+            if (autoStart) {
+              setTimeout(() => this.startTimer(), 80);
+            }
+          },
+          // autoStart: when true, start the timer after loading the next step
+          nextStep(autoStart = false) {
+            if (!this.generatedSteps || !this.generatedSteps.length) return;
+            const idx = Math.min(this.generatedSteps.length - 1, this.currentStepIndex + 1);
+            this.stepTransition = 'slide-up';
+            this.loadStep(idx);
+            if (autoStart) {
+              // small delay to let the DOM update during transition
+              setTimeout(() => {
+                this.startTimer();
+              }, 80);
+            }
+          },
+
+          // play a short bell (WebAudio) and flash the UI briefly
+          ensureAudioContext() {
+            try {
+              if (!this.audioCtx) {
+                const C = window.AudioContext || window.webkitAudioContext;
+                this.audioCtx = new C();
+              }
+              // resume if suspended
+              if (this.audioCtx && this.audioCtx.state === 'suspended') {
+                this.audioCtx.resume().catch(()=>{});
+              }
+            } catch (e) {
+              // ignore
+            }
+          },
+
+      notifyStepComplete() {
+            try {
+              // visual flash
+              this.flashStep = true;
+              setTimeout(() => (this.flashStep = false), 560);
+              // announce for screen readers
+        this.ariaLiveMessage = `Step ${this.currentStepIndex + 1} complete`;
+        // also place in global for the external aria node
+        try { window.__gg_aria_live = this.ariaLiveMessage; } catch(e){}
+              setTimeout(()=> this.ariaLiveMessage = '', 2200);
+
+              if (this.isMuted) return;
+              this.ensureAudioContext();
+              const ctx = this.audioCtx;
+              const o = ctx.createOscillator();
+              const g = ctx.createGain();
+              o.type = 'sine';
+              o.frequency.value = 880; // A5
+              g.gain.value = 0.0001;
+              o.connect(g);
+              g.connect(ctx.destination);
+              const now = ctx.currentTime;
+              g.gain.setValueAtTime(0.0001, now);
+              g.gain.exponentialRampToValueAtTime(0.08, now + 0.02);
+              o.start(now);
+              // quick pitch sweep for pleasant bell
+              o.frequency.setValueAtTime(880, now);
+              o.frequency.exponentialRampToValueAtTime(660, now + 0.18);
+              g.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+              setTimeout(() => {
+                try { o.stop(); } catch (err) { console.debug(err); }
+                try { o.disconnect(); } catch (err) { console.debug(err); }
+                try { g.disconnect(); } catch (err) { console.debug(err); }
+              }, 300);
+            } catch (e) {
+              console.debug('notify audio error', e);
+            }
+          },
+
+          // speak the current step using SpeechSynthesis
+          speakCurrentStep(auto = false) {
+            // respect mute: do nothing and cancel any ongoing speech
+            if (this.isMuted) {
+              try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch(e){}
+              this.isSpeaking = false;
+              return;
+            }
+            this._speakInternal(auto);
+          },
+
+          _speakInternal(auto = false) {
+            try {
+              const synth = window.speechSynthesis;
+              if (!synth) return;
+              synth.cancel();
+              const title = this.step1Title || '';
+              const tmp = document.createElement('div');
+              tmp.innerHTML = this.step1Instruction || '';
+              const bodyText = tmp.textContent || tmp.innerText || '';
+              const text = `${title}. ${bodyText}`.trim();
+              if (!text) return;
+              const u = new SpeechSynthesisUtterance(text);
+              // pick a preferred female voice if available
+              if (!this._voicesCache) this._voicesCache = [];
+              const pick = this.selectPreferredVoice(this._voicesCache) || null;
+              if (pick) u.voice = pick;
+              // slightly slower rate for auto reads
+              u.rate = auto ? 0.95 : 1.0;
+              u.pitch = 1;
+              this.isSpeaking = true;
+              u.onend = () => { this.isSpeaking = false; };
+              u.onerror = () => { this.isSpeaking = false; };
+              synth.speak(u);
+              // ensure we have voices loaded, listen for change
+              const onVoices = () => {
+                try { this._voicesCache = synth.getVoices(); } catch(e){}
+              };
+              synth.onvoiceschanged = onVoices;
+              onVoices();
+            } catch (e) {
+              console.debug('tts error', e);
+            }
+          },
+
+          selectPreferredVoice(voices) {
+            if (!voices || !voices.length) return null;
+            // prioritize 'female' names and common natural voices
+            const prefer = ['female','woman','zira','samantha','amy','susan','nina','laura','hana','alloy'];
+            // try exact matches first
+            for (const p of prefer) {
+              const found = voices.find(v => v.name && v.name.toLowerCase().includes(p));
+              if (found) return found;
+            }
+            // fallback: choose an English voice with high localService flag
+            let en = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('en') && v.localService);
+            if (en) return en;
+            // otherwise return first available
+            return voices[0];
+          },
+
+          toggleMute() {
+            this.isMuted = !this.isMuted;
+            // if newly muted, stop any ongoing speech immediately
+            if (this.isMuted) {
+              try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch(e){}
+              this.isSpeaking = false;
+            }
+          },
+          resolveImage(src) {
+            if (!src) return "";
+            if (src.startsWith("http://") || src.startsWith("https://"))
+              return src;
+            return (window.AUTH_API_BASE || "http://localhost:4000") + src;
+          },
+          avatarFor(name, size = 32) {
+            const letter = (name || "U").trim().charAt(0).toUpperCase();
+            return `https://placehold.co/${size}x${size}/c7d2fe/3f3f46?text=${encodeURIComponent(
+              letter
+            )}`;
+          },
+        },
+      }).mount("#app");
+      // ARIA live region (keeps screen readers informed)
+      const ariaNode = document.createElement('div');
+      ariaNode.setAttribute('aria-live','polite');
+      ariaNode.style.position = 'absolute';
+      ariaNode.style.left = '-9999px';
+      ariaNode.id = 'gg-aria-live';
+      document.body.appendChild(ariaNode);
+      // keep it updated from Vue via simple interval (reads global variable set by Vue)
+      setInterval(()=>{
+        try { const vm = document.getElementById('app').__vue_app__?.config?.globalProperties; } catch(e){}
+        const el = document.getElementById('gg-aria-live');
+        if (el) {
+          // read a temporary value placed on window by Vue
+          const msg = window.__gg_aria_live || '';
+          if (el.textContent !== msg) el.textContent = msg;
+        }
+      }, 500);
+    </script>
+  </body>
+</html>

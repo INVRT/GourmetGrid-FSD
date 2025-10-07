@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gourmet Grid - Cook Mode</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: #f8f7f4;
+      }
+      .filter-btn.active {
+        background-color: #fb923c; /* orange-400 */
+        color: white;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+      /* skeleton shimmer for loading placeholders */
+      .skeleton {
+        background: linear-gradient(
+          90deg,
+          #f3f4f6 25%,
+          #e9edf0 37%,
+          #f3f4f6 63%
+        );
+        background-size: 400% 100%;
+        animation: shine 1.2s linear infinite;
+      }
+      @keyframes shine {
+        0% {
+          background-position: 200% 0;
+        }
+        100% {
+          background-position: -200% 0;
+        }
+      }
+    </style>
+  </head>
+  <body class="text-gray-800">
+    <div id="app">
+      <!-- Header -->
+      <header
+        :class="['sticky top-0 z-20 transition-all duration-300 ease-in-out', !isScrolled ? 'bg-white/80 backdrop-blur-md shadow-sm' : '']"
+      >
+        <nav
+          :class="['container mx-auto px-6 grid grid-cols-3 items-center transition-all duration-300 ease-in-out', isScrolled ? 'py-2' : 'py-4']"
+        >
+          <!-- Left: Logo -->
+          <div class="justify-self-start">
+            <a
+              href="index.html"
+              v-if="!isScrolled"
+              class="text-2xl font-bold text-orange-600 transition-opacity duration-300 ease-in-out"
+            >
+              GourmetGrid
+            </a>
+          </div>
+
+          <!-- Center: Navigation Buttons -->
+          <div
+            :class="['justify-self-center flex items-center space-x-2 md:space-x-4 transition-all duration-300 ease-in-out', isScrolled ? 'bg-white/90 backdrop-blur-lg shadow-lg rounded-full p-2' : '']"
+          >
+            <a
+              href="home.html"
+              class="px-4 py-2 text-gray-600 hover:text-orange-500 rounded-full font-semibold transition-colors"
+              >Home</a
+            >
+            <a
+              href="cook-mode-1.html"
+              class="px-4 py-2 bg-orange-500 text-white font-bold rounded-full shadow-sm transition-colors"
+              >Cook</a
+            >
+            <a
+              href="plan.html"
+              class="px-4 py-2 text-gray-600 hover:text-orange-500 rounded-full font-semibold transition-colors"
+              >Plan</a
+            >
+          </div>
+
+          <!-- Right: User Avatar -->
+          <div class="justify-self-end">
+            <div class="gg-avatar-wrap relative inline-block">
+              <img
+                :src="avatarFor(currentUserName,40)"
+                alt="User Avatar"
+                class="gg-avatar w-10 h-10 rounded-full cursor-pointer"
+              />
+              <div
+                class="gg-avatar-menu hidden absolute right-0 mt-2 w-44 bg-white rounded-lg shadow-lg py-2 text-sm z-50"
+              >
+                <div class="px-4 py-2 border-b">
+                  <div class="gg-username font-semibold">
+                    {{ currentUserName }}
+                  </div>
+                </div>
+                <a href="#" class="gg-account block px-4 py-2 hover:bg-gray-100"
+                  >Account</a
+                >
+                <button
+                  class="gg-signout w-full text-left px-4 py-2 hover:bg-gray-100"
+                >
+                  Sign out
+                </button>
+              </div>
+            </div>
+          </div>
+        </nav>
+      </header>
+
+      <!-- Main Content -->
+      <main class="container mx-auto p-6 lg:p-8">
+        <div class="grid grid-cols-1 lg:grid-cols-10 gap-8">
+          <!-- Left Section: Filters (Sticky) -->
+          <aside class="lg:col-span-3 lg:sticky lg:top-28 h-fit">
+            <!-- Search & Filter Panel -->
+            <section
+              class="bg-white/90 backdrop-blur-lg p-6 rounded-2xl shadow-lg"
+            >
+              <div class="flex items-center justify-between mb-4">
+                <h2 class="text-2xl font-bold">Filters</h2>
+                <div class="flex items-center gap-3">
+                  <span class="text-sm font-medium text-gray-600 mr-2"
+                    >AI Suggestions</span
+                  >
+                  <button
+                    @click="filters.aiSuggested = !filters.aiSuggested"
+                    :class="[filters.aiSuggested ? 'bg-orange-500' : 'bg-gray-200']"
+                    class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none"
+                    aria-pressed="false"
+                  >
+                    <span
+                      :class="[filters.aiSuggested ? 'translate-x-6' : 'translate-x-1']"
+                      class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform"
+                    ></span>
+                  </button>
+                </div>
+              </div>
+              <!-- Main Search Bar -->
+              <div class="relative mb-6">
+                <input
+                  v-model="searchQuery"
+                  @input="onSearchInput"
+                  @blur="onSearchBlur"
+                  @focus="showSuggestions = !!suggestions.length"
+                  @keydown.down.prevent="selectNextSuggestion"
+                  @keydown.up.prevent="selectPrevSuggestion"
+                  @keydown.enter.prevent="applySuggestion"
+                  type="text"
+                  placeholder="Search recipes..."
+                  class="w-full pl-5 pr-12 py-3 border border-gray-200 rounded-full focus:ring-2 focus:ring-orange-400 focus:border-transparent transition-all"
+                />
+                <svg
+                  class="w-5 h-5 absolute right-4 top-1/2 -translate-y-1/2 text-gray-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  ></path>
+                </svg>
+
+                <div
+                  v-if="suggestions.length && showSuggestions"
+                  class="absolute left-0 right-0 mt-2 bg-white rounded-lg shadow-md z-50 max-h-60 overflow-auto"
+                >
+                  <ul>
+                    <li
+                      v-for="(s, idx) in suggestions"
+                      :key="s"
+                      :class="['px-4 py-2 cursor-pointer hover:bg-gray-100', idx===selectedSuggestion ? 'bg-gray-100' : '']"
+                      @mousedown.prevent="chooseSuggestion(s)"
+                    >
+                      {{ s }}
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="space-y-6">
+                <!-- Ingredients -->
+                <div>
+                  <div class="font-bold text-lg mb-2 block">
+                    Include Ingredients
+                  </div>
+                  <div class="flex gap-2 relative">
+                    <input
+                      v-model="newIngredient"
+                      @keyup.enter="addIngredient"
+                      @input="onIngredientInput"
+                      @blur="onIngredientBlur"
+                      type="text"
+                      placeholder="e.g., Chicken"
+                      class="flex-grow p-3 border rounded-lg"
+                    />
+                    <button
+                      @click="addIngredient"
+                      class="bg-orange-500 text-white font-bold p-3 rounded-lg hover:bg-orange-600 transition-colors"
+                    >
+                      +
+                    </button>
+                    <div
+                      v-if="ingredientSuggestions.length && showIngredientSuggestions"
+                      class="absolute left-0 right-0 mt-14 bg-white rounded-lg shadow-md z-50 max-h-40 overflow-auto"
+                    >
+                      <ul>
+                        <li
+                          v-for="(s, idx) in ingredientSuggestions"
+                          :key="s"
+                          class="px-3 py-2 cursor-pointer hover:bg-gray-100"
+                          @mousedown.prevent="chooseIngredientSuggestion(s)"
+                        >
+                          {{ s }}
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-wrap gap-2 mt-3">
+                    <span
+                      v-for="(ing, index) in includedIngredients"
+                      :key="ing"
+                      class="flex items-center gap-2 bg-orange-100 text-orange-700 px-3 py-1 rounded-full text-sm font-semibold"
+                    >
+                      {{ ing }}
+                      <button
+                        @click="removeIngredient(index)"
+                        class="text-orange-500 hover:text-orange-700"
+                      >
+                        x
+                      </button>
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Cuisine Type -->
+                <div>
+                  <div class="font-bold text-lg mb-2 block">Cuisine</div>
+                  <div class="flex flex-wrap gap-2">
+                    <button
+                      v-for="c in cuisines"
+                      :key="c"
+                      @click="toggleFilter('cuisine', c)"
+                      :class="['filter-btn px-4 py-2 rounded-full font-semibold transition-all', filters.cuisine.includes(c) ? 'active' : 'bg-gray-200 hover:bg-gray-300']"
+                    >
+                      {{ c }}
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Dietary Needs -->
+                <div>
+                  <div class="font-bold text-lg mb-2 block">Dietary Needs</div>
+                  <div class="flex flex-wrap gap-2">
+                    <button
+                      v-for="d in diets"
+                      :key="d"
+                      @click="toggleFilter('diet', d)"
+                      :class="['filter-btn px-4 py-2 rounded-full font-semibold transition-all', filters.diet.includes(d) ? 'active' : 'bg-gray-200 hover:bg-gray-300']"
+                    >
+                      {{ d }}
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Cook Time Slider -->
+                <div>
+                  <label for="cookTime" class="font-bold text-lg mb-2 block"
+                    >Max Cook Time:
+                    <span class="text-orange-500 font-bold"
+                      >{{ filters.maxCookTime }} mins</span
+                    ></label
+                  >
+                  <input
+                    type="range"
+                    id="cookTime"
+                    v-model="filters.maxCookTime"
+                    min="15"
+                    max="120"
+                    step="15"
+                    class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-orange-500"
+                  />
+                </div>
+
+                <!-- Max Cleanup -->
+                <div>
+                  <div class="font-bold text-lg mb-2 block">
+                    Max Cleanup Effort
+                  </div>
+                  <div class="flex justify-between items-center gap-2">
+                    <button
+                      @click="filters.cleanup = 'One Pot'"
+                      :class="['filter-btn flex-1 p-3 rounded-lg text-center', filters.cleanup === 'One Pot' ? 'active' : 'bg-gray-200 hover:bg-gray-300']"
+                    >
+                      One Pot
+                    </button>
+                    <button
+                      @click="filters.cleanup = 'Medium'"
+                      :class="['filter-btn flex-1 p-3 rounded-lg text-center', filters.cleanup === 'Medium' ? 'active' : 'bg-gray-200 hover:bg-gray-300']"
+                    >
+                      Medium
+                    </button>
+                    <button
+                      @click="filters.cleanup = 'All In'"
+                      :class="['filter-btn flex-1 p-3 rounded-lg text-center', filters.cleanup === 'All In' ? 'active' : 'bg-gray-200 hover:bg-gray-300']"
+                    >
+                      All In
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Search Button -->
+                <div class="mt-8 pt-6 border-t">
+                  <button
+                    @click="fetchResults"
+                    class="w-full flex items-center justify-center gap-3 py-3 bg-orange-500 text-white font-bold text-lg rounded-full hover:bg-orange-600 transition-colors shadow-lg hover:shadow-orange-400/40 transform hover:-translate-y-1 ease-in-out duration-300"
+                  >
+                    <svg
+                      class="w-6 h-6"
+                      fill="currentColor"
+                      viewBox="0 0 20 20"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        fill-rule="evenodd"
+                        d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
+                        clip-rule="evenodd"
+                      ></path>
+                    </svg>
+                    Find Recipes
+                  </button>
+                </div>
+              </div>
+            </section>
+          </aside>
+
+          <!-- Right Section: Search Results -->
+          <section class="lg:col-span-7">
+            <div class="mb-6">
+              <h1 class="text-4xl font-bold mb-2">Discover Recipes</h1>
+              <p class="text-lg text-gray-600">
+                Showing
+                <span class="font-bold text-orange-500"
+                  >{{ searchResults.length }}</span
+                >
+                results
+              </p>
+            </div>
+
+            <!-- AI Suggested List -->
+            <section
+              class="mb-6 bg-white/90 backdrop-blur-lg p-4 rounded-xl shadow-sm"
+            >
+              <h2 class="text-xl font-semibold mb-2">AI suggested</h2>
+              <div class="text-gray-700 text-sm">
+                <div v-if="aiSuggestLoading">
+                  <div class="py-2 border-b last:border-b-0">
+                    <div class="h-4 w-full rounded skeleton"></div>
+                  </div>
+                  <div class="py-2 border-b last:border-b-0">
+                    <div class="h-4 w-5/6 rounded skeleton"></div>
+                  </div>
+                  <div class="py-2 border-b last:border-b-0">
+                    <div class="h-4 w-3/4 rounded skeleton"></div>
+                  </div>
+                </div>
+                <div v-else>
+                  <div v-if="aiSuggestedList.length">
+                    <div
+                      v-for="(t, idx) in aiSuggestedList"
+                      :key="idx"
+                      class="py-2 border-b last:border-b-0"
+                    >
+                      <button
+                        @click.stop="createFromSuggestion(t)"
+                        class="w-full text-left hover:text-orange-500 transition-colors"
+                      >
+                        {{ t }}
+                      </button>
+                    </div>
+                  </div>
+                  <div v-else class="text-gray-400">No suggestions yet.</div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Results Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <!-- Recipe Card Example -->
+              <div
+                v-for="recipe in searchResults"
+                :key="recipe._id || recipe.id"
+                class="group bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition-shadow duration-300 cursor-pointer"
+                @click="openRecipe(recipe)"
+              >
+                <div class="relative">
+                  <img
+                    :src="resolveImage(recipe.image)"
+                    :alt="recipe.title"
+                    class="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                  <div
+                    class="absolute top-0 left-0 w-full h-full bg-gradient-to-t from-black/60 to-transparent"
+                  ></div>
+                  <div class="absolute bottom-3 left-3 flex flex-wrap gap-2">
+                    <span
+                      class="bg-white/80 backdrop-blur-md text-gray-800 text-xs font-semibold px-2 py-1 rounded-full flex items-center gap-1.5"
+                    >
+                      <svg
+                        class="w-4 h-4"
+                        :class="recipe.isVeg ? 'text-green-500' : 'text-red-500'"
+                        fill="currentColor"
+                        viewBox="0 0 20 20"
+                      >
+                        <circle cx="10" cy="10" r="8" />
+                      </svg>
+                      {{ recipe.isVeg ? 'Veg' : 'Non-Veg' }}
+                    </span>
+                    <span
+                      class="bg-white/80 backdrop-blur-md text-gray-800 text-xs font-semibold px-2 py-1 rounded-full"
+                      >{{ recipe.cookTime }}</span
+                    >
+                  </div>
+                  <div
+                    class="absolute top-3 right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity"
+                  >
+                    <button
+                      @click.stop="toggleLike(recipe)"
+                      :class="{ liked: recipe.liked }"
+                      class="bg-white/80 backdrop-blur-md p-2 rounded-full text-gray-700 hover:text-orange-500 transition-colors"
+                    >
+                      <svg
+                        class="heart-icon w-5 h-5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
+                        ></path>
+                      </svg>
+                    </button>
+                    <button
+                      @click.stop="toggleSave(recipe)"
+                      :class="{ saved: recipe.saved }"
+                      class="bg-white/80 backdrop-blur-md p-2 rounded-full text-gray-700 hover:text-orange-500 transition-colors"
+                    >
+                      <svg
+                        class="bookmark-icon w-5 h-5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"
+                        ></path>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="p-4">
+                  <h3
+                    class="text-lg font-bold truncate group-hover:text-orange-600 transition-colors"
+                  >
+                    {{ recipe.title }}
+                  </h3>
+                  <p class="text-sm text-gray-500">
+                    by {{ recipe.user?.name || recipe.user?.username || 'User'
+                    }}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      const { createApp } = Vue;
+
+      createApp({
+        data() {
+          return {
+            isScrolled: false,
+            newIngredient: "",
+            includedIngredients: [],
+            cuisines: ["Any", "Italian", "Mexican", "Indian", "Chinese"],
+            diets: ["Vegan", "Gluten-Free", "Low-Carb", "Keto", "Vegetarian"],
+            searchQuery: "",
+            suggestions: [],
+            showSuggestions: false,
+            selectedSuggestion: -1,
+            ingredientSuggestions: [],
+            showIngredientSuggestions: false,
+            filters: {
+              cuisine: ["Any"],
+              diet: [],
+              maxCookTime: 60,
+              cleanup: "All In",
+              aiSuggested: false,
+            },
+            searchResults: [],
+            aiSuggestedList: [],
+            aiSuggestLoading: false,
+            currentUserName: "User",
+          };
+        },
+        mounted() {
+          // fetch user info for navbar avatar
+          const token = localStorage.getItem("gg_token");
+          if (token) {
+            fetch(
+              (window.AUTH_API_BASE || "http://localhost:4000/api/auth") +
+                "/me",
+              { headers: { Authorization: "Bearer " + token } }
+            )
+              .then((res) => (res.ok ? res.json() : null))
+              .then((data) => {
+                if (data) {
+                  this.currentUserName = data.username || "User";
+                }
+              });
+          }
+          window.addEventListener("scroll", this.handleScroll);
+        },
+        beforeUnmount() {
+          window.removeEventListener("scroll", this.handleScroll);
+        },
+        methods: {
+          avatarFor(name, size = 32) {
+            const letter = (name || "U").trim().charAt(0).toUpperCase();
+            return `https://placehold.co/${size}x${size}/c7d2fe/3f3f46?text=${encodeURIComponent(
+              letter
+            )}`;
+          },
+          handleScroll() {
+            this.isScrolled = window.scrollY > 20;
+          },
+          openRecipe(recipe) {
+            const id = recipe._id || recipe.id;
+            if (!id) return;
+            window.location.href = `recipe-view.html?id=${id}`;
+          },
+          async toggleLike(recipe) {
+            try {
+              const action = recipe.liked ? "unlike" : "like";
+              const res = await window.recipesClient.likeRecipe(
+                recipe._id || recipe.id,
+                action
+              );
+              if (typeof res === "object" && res !== null) {
+                recipe.liked = !!res.liked;
+                recipe.likes = res.likes || 0;
+              } else {
+                recipe.liked = !recipe.liked;
+                recipe.likes = res;
+              }
+            } catch (e) {
+              console.error("toggleLike error:", e);
+            }
+          },
+          async toggleSave(recipe) {
+            try {
+              this.aiSuggestLoading = true; // Set loading state to true
+              const action = recipe.saved ? "unsave" : "save";
+              await window.recipesClient.saveRecipe(
+                recipe._id || recipe.id,
+                action
+              );
+              recipe.saved = !recipe.saved;
+            } catch (e) {
+              console.error("toggleSave error:", e);
+            }
+          },
+          resolveImage(src) {
+            if (!src) return "";
+            if (src.startsWith("http://") || src.startsWith("https://"))
+              return src;
+            return (window.AUTH_API_BASE || "http://localhost:4000") + src;
+          },
+          async fetchResults() {
+            try {
+              const apiBase =
+                window.AUTH_API_BASE ||
+                (location.protocol === "file:" ? "http://localhost:4000" : "");
+
+              // Prepare full filter payload
+              const payload = {
+                q: this.searchQuery || undefined,
+                titleOnly: !!this.searchQuery,
+                ingredients: this.includedIngredients.slice(),
+                isVeg: !!this.filters.isVeg,
+                maxCookTime: this.filters.maxCookTime || undefined,
+                cleanup: this.filters.cleanup || undefined,
+                cuisine: (this.filters.cuisine || []).filter(
+                  (c) => c !== "Any"
+                ),
+                diet: this.filters.diet || [],
+                aiSuggested: !!this.filters.aiSuggested,
+              };
+
+              // Try POST /api/recipes/search with JSON body (server may accept this)
+              let data = null;
+              try {
+                const res = await fetch(apiBase + "/api/recipes/search", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify(payload),
+                });
+                if (res.ok) data = await res.json();
+              } catch (e) {
+                // ignore and fall back to GET below
+              }
+
+              // If AI suggestions are requested, call ai-suggest endpoint and populate list
+              if (this.filters.aiSuggested) {
+                try {
+                  const aiRes = await fetch(
+                    apiBase + "/api/recipes/ai-suggest",
+                    {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify(payload),
+                    }
+                  );
+                  if (aiRes.ok) {
+                    const aiJson = await aiRes.json();
+                    const tailored = Array.isArray(aiJson.tailoredSuggestions)
+                      ? aiJson.tailoredSuggestions
+                      : [];
+                    const creative = Array.isArray(aiJson.creativeSuggestions)
+                      ? aiJson.creativeSuggestions
+                      : [];
+                    this.aiSuggestedList = tailored.concat(creative);
+                  } else {
+                    console.warn("AI suggest returned", aiRes.status);
+                    this.aiSuggestedList = [];
+                  }
+                } catch (err) {
+                  console.error("AI suggest error:", err);
+                  this.aiSuggestedList = [];
+                }
+              }
+
+              // Fallback: build GET query params (for older server)
+              if (!data) {
+                const params = new URLSearchParams();
+                if (this.searchQuery) {
+                  params.set("q", this.searchQuery);
+                  params.set("titleOnly", "true");
+                }
+                if (this.includedIngredients.length)
+                  params.set("ingredients", this.includedIngredients.join(","));
+                if (this.filters.isVeg) params.set("isVeg", "true");
+                if (this.filters.maxCookTime)
+                  params.set("maxCookTime", String(this.filters.maxCookTime));
+                if (this.filters.cleanup) this.aiSuggestLoading = false; // Set loading state to false
+                params.set("cleanup", this.filters.cleanup);
+                const cuisineList = (this.filters.cuisine || []).filter(
+                  (c) => c !== "Any"
+                );
+                if (cuisineList.length)
+                  params.set("cuisine", cuisineList.join(","));
+                if (this.filters.diet && this.filters.diet.length)
+                  params.set("diet", this.filters.diet.join(","));
+
+                const res = await fetch(
+                  apiBase + "/api/recipes?" + params.toString()
+                );
+                if (!res.ok) throw new Error("Failed to fetch recipes");
+                data = await res.json();
+              }
+
+              // keep the full recipe objects returned by the server
+              this.searchResults = data;
+            } catch (e) {
+              console.error(e);
+            }
+          },
+          // Typeahead suggestions
+          suggestionDebounce: null,
+          async onSearchInput() {
+            this.showSuggestions = true;
+            this.selectedSuggestion = -1;
+            clearTimeout(this.suggestionDebounce);
+            const q = this.searchQuery.trim();
+            if (!q) {
+              this.suggestions = [];
+              return;
+            }
+            this.suggestionDebounce = setTimeout(async () => {
+              try {
+                const apiBase =
+                  window.AUTH_API_BASE ||
+                  (location.protocol === "file:"
+                    ? "http://localhost:4000"
+                    : "");
+                const res = await fetch(
+                  apiBase +
+                    "/api/recipes/suggestions?q=" +
+                    encodeURIComponent(q) +
+                    "&type=title"
+                );
+                if (!res.ok) return;
+                const s = await res.json();
+                this.suggestions = s;
+              } catch (e) {
+                console.error(e);
+              }
+            }, 250);
+          },
+          onSearchBlur() {
+            // hide suggestions shortly after blur to allow click handlers via mousedown
+            setTimeout(() => {
+              this.showSuggestions = false;
+            }, 150);
+          },
+          selectNextSuggestion() {
+            if (!this.suggestions.length) return;
+            this.selectedSuggestion = Math.min(
+              this.selectedSuggestion + 1,
+              this.suggestions.length - 1
+            );
+          },
+          selectPrevSuggestion() {
+            if (!this.suggestions.length) return;
+            this.selectedSuggestion = Math.max(this.selectedSuggestion - 1, 0);
+          },
+          applySuggestion() {
+            if (
+              this.selectedSuggestion >= 0 &&
+              this.suggestions[this.selectedSuggestion]
+            ) {
+              this.chooseSuggestion(this.suggestions[this.selectedSuggestion]);
+            } else {
+              this.fetchResults();
+            }
+          },
+          chooseSuggestion(s) {
+            this.searchQuery = s;
+            this.showSuggestions = false;
+            this.suggestions = [];
+            this.fetchResults();
+          },
+          // create a recipe from a selected AI suggestion title
+          async createFromSuggestion(title) {
+            try {
+              // construct minimal recipe object from suggestion title
+              const payload = {
+                title: title,
+                description: title,
+                cookTime: this.filters.maxCookTime || 30,
+                cuisine:
+                  this.filters.cuisine &&
+                  this.filters.cuisine[0] &&
+                  this.filters.cuisine[0] !== "Any"
+                    ? [this.filters.cuisine[0]]
+                    : [],
+                diet: this.filters.diet || [],
+                servings: "1",
+                isVeg: !!this.filters.isVeg,
+                utensils: [],
+                ingredients: this.includedIngredients.length
+                  ? this.includedIngredients.map((n) => ({
+                      quantity: "",
+                      name: n,
+                    }))
+                  : [{ quantity: "", name: "1 cup of ingredient" }],
+                instructions: [{ text: "Follow standard preparation steps." }],
+                image: "/uploads/recipes/recipe-1758651381293.jpg",
+              };
+
+              const apiBase =
+                window.AUTH_API_BASE ||
+                (location.protocol === "file:" ? "http://localhost:4000" : "");
+              const token = localStorage.getItem("gg_token");
+              const res = await fetch(
+                apiBase + "/api/recipes/from-suggestion",
+                {
+                  method: "POST",
+                  headers: Object.assign(
+                    { "Content-Type": "application/json" },
+                    token ? { Authorization: "Bearer " + token } : {}
+                  ),
+                  body: JSON.stringify(payload),
+                }
+              );
+              if (!res.ok) throw new Error("Failed to create recipe");
+              const created = await res.json();
+              // navigate to newly created recipe
+              const id = created._id || created.id;
+              if (id) window.location.href = `recipe-view.html?id=${id}`;
+            } catch (err) {
+              console.error("createFromSuggestion error:", err);
+            }
+          },
+          async onIngredientInput() {
+            const q = this.newIngredient.trim();
+            this.showIngredientSuggestions = !!q;
+            if (!q) {
+              this.ingredientSuggestions = [];
+              return;
+            }
+            try {
+              const apiBase =
+                window.AUTH_API_BASE ||
+                (location.protocol === "file:" ? "http://localhost:4000" : "");
+              const res = await fetch(
+                apiBase +
+                  "/api/recipes/suggestions?q=" +
+                  encodeURIComponent(q) +
+                  "&type=ingredient"
+              );
+              if (!res.ok) return;
+              const s = await res.json();
+              this.ingredientSuggestions = s;
+            } catch (e) {
+              console.error(e);
+            }
+          },
+          onIngredientBlur() {
+            setTimeout(() => {
+              this.showIngredientSuggestions = false;
+            }, 150);
+          },
+          chooseIngredientSuggestion(s) {
+            if (!this.includedIngredients.includes(s))
+              this.includedIngredients.push(s);
+            this.newIngredient = "";
+            this.ingredientSuggestions = [];
+            this.showIngredientSuggestions = false;
+          },
+          addIngredient() {
+            if (
+              this.newIngredient.trim() !== "" &&
+              !this.includedIngredients.includes(this.newIngredient.trim())
+            ) {
+              this.includedIngredients.push(this.newIngredient.trim());
+              this.newIngredient = "";
+            }
+          },
+          removeIngredient(index) {
+            this.includedIngredients.splice(index, 1);
+          },
+          toggleFilter(filterType, value) {
+            // Simplified logic to keep cognitive complexity low.
+            if (filterType === "cuisine") {
+              // Selecting 'Any' resets cuisine to only 'Any'
+              if (value === "Any") {
+                this.filters.cuisine = ["Any"];
+                return;
+              }
+              // Ensure 'Any' is not present when selecting a specific cuisine
+              this.filters.cuisine = (this.filters.cuisine || []).filter(
+                (c) => c !== "Any"
+              );
+              const idx = this.filters.cuisine.indexOf(value);
+              if (idx > -1) this.filters.cuisine.splice(idx, 1);
+              else this.filters.cuisine.push(value);
+              if (!this.filters.cuisine.length) this.filters.cuisine = ["Any"];
+              return;
+            }
+
+            // Generic multi-select toggle for other filter types (e.g., diet)
+            this.filters[filterType] = this.filters[filterType] || [];
+            const idx = this.filters[filterType].indexOf(value);
+            if (idx > -1) this.filters[filterType].splice(idx, 1);
+            else this.filters[filterType].push(value);
+          },
+        },
+      }).mount("#app");
+    </script>
+    <script src="../Assets/js/avatar-menu.js"></script>
+  </body>
+</html>
